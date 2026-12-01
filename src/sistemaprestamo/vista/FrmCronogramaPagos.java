@@ -86,7 +86,7 @@ public class FrmCronogramaPagos extends javax.swing.JFrame {
         lblSubtitulo = new javax.swing.JLabel();
         panelPrestamo = new javax.swing.JPanel();
         lblPrestamo = new javax.swing.JLabel();
-        cboPrestamo = new javax.swing.JComboBox();
+        cboPrestamo = new javax.swing.JComboBox<>();
         btnActualizar = new javax.swing.JButton();
         lblMonto = new javax.swing.JLabel();
         txtMonto = new javax.swing.JTextField();
@@ -129,8 +129,8 @@ public class FrmCronogramaPagos extends javax.swing.JFrame {
         panelPrestamo.setBackground(new java.awt.Color(255, 255, 255));
         panelPrestamo.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        lblPrestamo.setText("Préstamo registrado *");
         lblPrestamo.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblPrestamo.setText("Préstamo registrado *");
         panelPrestamo.add(lblPrestamo, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 12, 750, 20));
 
         cboPrestamo.addActionListener(new java.awt.event.ActionListener() {
@@ -243,7 +243,7 @@ public class FrmCronogramaPagos extends javax.swing.JFrame {
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnActualizar;
     private javax.swing.JButton btnGenerar;
-    private javax.swing.JComboBox cboPrestamo;
+    private javax.swing.JComboBox<String> cboPrestamo;
     private javax.swing.JPanel jPanel1;
     private javax.swing.JLabel lblDetalle;
     private javax.swing.JLabel lblEstado;

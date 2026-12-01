@@ -12,6 +12,9 @@ public class Cliente {
     public static final String ESTADO_INACTIVO = "I";
 
     private static final String TIPO_DOCUMENTO_DNI = "TD01";
+    private static final String TIPO_DOCUMENTO_PASAPORTE = "TD02";
+    private static final String TIPO_DOCUMENTO_CARNET = "TD03";
+    private static final String EXPRESION_NOMBRE = "^[\\p{L}]+(?:[ '\u2019-][\\p{L}]+)*$";
 
     public static final List<ItemCatalogo> TIPOS_DOCUMENTO = List.of(
             new ItemCatalogo("TD01", "DNI"),
@@ -230,6 +233,12 @@ public class Cliente {
         validarDocumento();
         validarLongitud(nombres, "nombres", 100);
         validarLongitud(apellidos, "apellidos", 100);
+        if (!nombres.matches(EXPRESION_NOMBRE)) {
+            throw new IllegalArgumentException("El campo Nombres solo permite letras.");
+        }
+        if (!apellidos.matches(EXPRESION_NOMBRE)) {
+            throw new IllegalArgumentException("El campo Apellidos solo permite letras.");
+        }
         if (fechaNacimiento.isAfter(LocalDate.now())) {
             throw new IllegalArgumentException("La fecha de nacimiento no puede ser futura.");
         }
@@ -242,8 +251,11 @@ public class Cliente {
         if (correo.length() > 100 || !correo.matches(EXPRESION_CORREO)) {
             throw new IllegalArgumentException("El correo electrónico no tiene un formato válido.");
         }
-        if (nivelIngresos.compareTo(BigDecimal.ZERO) < 0) {
-            throw new IllegalArgumentException("El nivel de ingresos no puede ser negativo.");
+        if (nivelIngresos.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Los ingresos mensuales deben ser mayores a cero.");
+        }
+        if (nivelIngresos.scale() > 2 && nivelIngresos.stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("Los ingresos mensuales admiten como máximo dos decimales.");
         }
         validarLongitud(nombreConyuge, "nombre del cónyuge", 200);
         validarLongitud(referenciasPersonales, "referencias personales", 255);
@@ -328,8 +340,17 @@ public class Cliente {
             if (!numeroDocumento.matches(EXPRESION_DNI)) {
                 throw new IllegalArgumentException("El DNI debe contener exactamente 8 dígitos.");
             }
+        } else if (TIPO_DOCUMENTO_CARNET.equals(tipoDocumentoCodigo)) {
+            if (!numeroDocumento.matches("^[0-9]{9}$")) {
+                throw new IllegalArgumentException(
+                        "El carné de extranjería debe contener exactamente 9 dígitos, sin letras ni espacios.");
+            }
+        } else if (TIPO_DOCUMENTO_PASAPORTE.equals(tipoDocumentoCodigo)) {
+            if (!numeroDocumento.matches("^[A-Za-z0-9]{6,12}$")) {
+                throw new IllegalArgumentException("El pasaporte debe contener entre 6 y 12 letras o números, sin espacios.");
+            }
         } else {
-            validarLongitud(numeroDocumento, "número de documento", 12);
+            throw new IllegalArgumentException("Seleccione un tipo de documento válido.");
         }
     }
 
