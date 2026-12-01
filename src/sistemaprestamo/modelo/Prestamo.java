@@ -13,12 +13,16 @@ public class Prestamo {
     public static final String ESTADO_MOROSO = "Moroso";
     public static final String ESTADO_INCUMPLIMIENTO = "Incumplimiento";
 
-    private static final MathContext PRECISION = new MathContext(30, RoundingMode.HALF_UP);
+    private static final MathContext PRECISION =
+            new MathContext(30, RoundingMode.HALF_UP);
+
     private static final int ESCALA_MONEDA = 2;
-    /** RN-08 (propuesta): días que se permite programar un desembolso nuevo. */
+
     public static final int MAX_DIAS_PROGRAMACION_DESEMBOLSO = 30;
+
     public static final String MENSAJE_PLAZO_ENTERO =
-            "El plazo debe ser un número entero positivo de cuotas (sin decimales). No se generó el cronograma.";
+            "El plazo debe ser un número entero positivo de cuotas "
+            + "(sin decimales). No se generó el cronograma.";
 
     private String codigo;
     private String clienteCodigo;
@@ -46,10 +50,12 @@ public class Prestamo {
         return ESTADO_VIGENTE.equals(estadoNombre);
     }
 
-    /** Moroso o en incumplimiento (HU-02 RN-06). */
     public boolean estaEnMora() {
-        return ESTADO_MOROSO.equals(estadoNombre) || ESTADO_INCUMPLIMIENTO.equals(estadoNombre);
+        return ESTADO_MOROSO.equals(estadoNombre)
+                || ESTADO_INCUMPLIMIENTO.equals(estadoNombre);
     }
+
+    // GETTERS Y SETTERS
 
     public String getCodigo() {
         return codigo;
@@ -99,7 +105,6 @@ public class Prestamo {
         this.montoSolicitado = montoSolicitado;
     }
 
-    /** Plazo como número entero de cuotas; devuelve 0 si el plazo es nulo o no es un entero válido. */
     public int getPlazoCuotas() {
         return tienePlazoEntero() ? plazo.intValueExact() : 0;
     }
@@ -108,7 +113,6 @@ public class Prestamo {
         this.plazo = BigDecimal.valueOf(plazoCuotas);
     }
 
-    /** Plazo tal como se leyó (puede ser nulo o decimal); permite validarlo sin truncarlo. */
     public BigDecimal getPlazo() {
         return plazo;
     }
@@ -117,11 +121,16 @@ public class Prestamo {
         this.plazo = plazo;
     }
 
-    /** true si el plazo existe y es un número entero (sin parte decimal). */
+    /**
+     * Verifica que el plazo exista y sea entero,
+     * evitando el truncamiento de valores decimales.
+     */
     public boolean tienePlazoEntero() {
+
         if (plazo == null) {
             return false;
         }
+
         try {
             plazo.intValueExact();
             return true;
@@ -220,71 +229,93 @@ public class Prestamo {
 
     @Override
     public String toString() {
-        return codigo + " - " + clienteNombre + " (" + estadoNombre + ")";
+        return codigo + " - " + clienteNombre
+                + " (" + estadoNombre + ")";
     }
 
+    // VALIDACIONES DEL REGISTRO DE PRÉSTAMOS
 
     public void validar() {
+
         List<String> faltantes = new ArrayList<>();
+
         agregarSiVacio(faltantes, clienteCodigo, "cliente");
         agregarSiVacio(faltantes, tipoPrestamoCodigo, "tipo de préstamo");
+
         if (montoSolicitado == null) {
             faltantes.add("monto solicitado");
         }
+
         if (plazo == null || plazo.signum() <= 0) {
             faltantes.add("plazo (número de cuotas)");
         }
+
         if (tea == null) {
             faltantes.add("TEA");
         }
+
         agregarSiVacio(faltantes, modalidadPagoCodigo, "modalidad de pago");
+
         if (fechaDesembolso == null) {
             faltantes.add("fecha de desembolso");
         }
+
         agregarSiVacio(faltantes, monedaCodigo, "moneda");
+
         if (!faltantes.isEmpty()) {
             throw new IllegalArgumentException(
-                    "Complete los campos obligatorios: " + String.join(", ", faltantes) + ".");
+                    "Complete los campos obligatorios: "
+                    + String.join(", ", faltantes) + ".");
         }
 
-        // RN-08: evitar registrar desembolsos con fechas pasadas o demasiado futuras.
         validarFechaDesembolso();
 
         if (!tienePlazoEntero()) {
             throw new IllegalArgumentException(MENSAJE_PLAZO_ENTERO);
         }
-        if (montoSolicitado.signum() <= 0) {
-            throw new IllegalArgumentException("El monto solicitado debe ser mayor que cero.");
-        }
-        if (tea.signum() <= 0) {
-            throw new IllegalArgumentException("La TEA debe ser mayor que cero.");
-        }
-        validarLongitud(observaciones, "observaciones");
-        validarLongitud(descripcionDestino, "descripción del destino del crédito");
 
-        montoSolicitado = montoSolicitado.setScale(2, RoundingMode.HALF_UP);
+        if (montoSolicitado.signum() <= 0) {
+            throw new IllegalArgumentException(
+                    "El monto solicitado debe ser mayor que cero.");
+        }
+
+        if (tea.signum() <= 0) {
+            throw new IllegalArgumentException(
+                    "La TEA debe ser mayor que cero.");
+        }
+
+        validarLongitud(observaciones, "observaciones");
+
+        validarLongitud(
+                descripcionDestino,
+                "descripción del destino del crédito");
+
+        montoSolicitado = montoSolicitado.setScale(
+                2, RoundingMode.HALF_UP);
+
         tea = tea.setScale(4, RoundingMode.HALF_UP);
     }
 
-    /**
-     * RN-08 (propuesta): fecha del día o hasta 30 días después.
-     * Se calcula a partir de la fecha de ejecución; no se fija al año 2026.
-     */
     public void validarFechaDesembolso() {
         validarFechaDesembolso(LocalDate.now());
     }
 
-    /** Permite comprobar fechas límite usando una fecha actual fija en las pruebas. */
     void validarFechaDesembolso(LocalDate fechaActual) {
+
         if (fechaDesembolso == null) {
             throw new IllegalArgumentException(
                     "Complete los campos obligatorios: fecha de desembolso.");
         }
+
         if (fechaDesembolso.isBefore(fechaActual)) {
             throw new IllegalArgumentException(
-                    "La fecha de desembolso no puede ser anterior a la fecha actual.");
+                    "La fecha de desembolso no puede ser anterior "
+                    + "a la fecha actual.");
         }
-        if (fechaDesembolso.isAfter(fechaActual.plusDays(MAX_DIAS_PROGRAMACION_DESEMBOLSO))) {
+
+        if (fechaDesembolso.isAfter(
+                fechaActual.plusDays(MAX_DIAS_PROGRAMACION_DESEMBOLSO))) {
+
             throw new IllegalArgumentException(
                     "La fecha de desembolso no puede superar los "
                     + MAX_DIAS_PROGRAMACION_DESEMBOLSO
@@ -292,225 +323,385 @@ public class Prestamo {
         }
     }
 
-    /**
-     * Situación crediticia del cliente para el registro de préstamos.
-     * Retorna null si puede solicitar un préstamo o el motivo de la restricción.
-     * Se priorizan las advertencias de incumplimiento y morosidad sobre la de Vigente.
-     * Un préstamo finalizado no bloquea una nueva solicitud.
-     */
-    public static String obtenerRestriccionCliente(Cliente cliente, List<Prestamo> prestamosDelCliente) {
+    // VALIDACIONES DEL CLIENTE
+
+    public static String obtenerRestriccionCliente(
+            Cliente cliente, List<Prestamo> prestamosDelCliente) {
+
         if (cliente == null) {
             return "El cliente no existe en el sistema.";
         }
-        String nombre = cliente.getApellidos() + ", " + cliente.getNombres();
+
+        String nombre = cliente.getApellidos()
+                + ", " + cliente.getNombres();
+
         if (!cliente.estaActivo()) {
-            return "El cliente " + nombre + " se encuentra inactivo en el sistema. "
+            return "El cliente " + nombre
+                    + " se encuentra inactivo en el sistema. "
                     + "No se permite registrar un nuevo préstamo.";
         }
+
         boolean tieneMorosidad = false;
         boolean tieneIncumplimiento = false;
         boolean tieneVigente = false;
+
         for (Prestamo existente : prestamosDelCliente) {
+
             String estado = existente.getEstadoNombre();
+
             if (ESTADO_INCUMPLIMIENTO.equals(estado)) {
                 tieneIncumplimiento = true;
+
             } else if (ESTADO_MOROSO.equals(estado)) {
                 tieneMorosidad = true;
+
             } else if (ESTADO_VIGENTE.equals(estado)) {
                 tieneVigente = true;
             }
         }
+
         if (tieneIncumplimiento) {
-            return "El cliente " + nombre + " presenta un préstamo en estado de incumplimiento. "
+            return "El cliente " + nombre
+                    + " presenta un préstamo en estado de incumplimiento. "
                     + "No se permite registrar un nuevo préstamo.";
         }
+
         if (tieneMorosidad) {
-            return "El cliente " + nombre + " presenta un préstamo en estado de morosidad. "
+            return "El cliente " + nombre
+                    + " presenta un préstamo en estado de morosidad. "
                     + "No se permite registrar un nuevo préstamo.";
         }
+
         if (tieneVigente) {
-            return "El cliente " + nombre + " ya tiene un préstamo vigente. "
+            return "El cliente " + nombre
+                    + " ya tiene un préstamo vigente. "
                     + "Debe cancelarlo antes de solicitar uno nuevo.";
         }
+
         return null;
     }
 
-    /** Verifica las restricciones de selección y de registro con la misma regla del modelo. */
-    public void validarCliente(Cliente cliente, List<Prestamo> prestamosDelCliente) {
-        String restriccion = obtenerRestriccionCliente(cliente, prestamosDelCliente);
+    public void validarCliente(
+            Cliente cliente, List<Prestamo> prestamosDelCliente) {
+
+        String restriccion = obtenerRestriccionCliente(
+                cliente, prestamosDelCliente);
+
         if (restriccion != null) {
             throw new IllegalArgumentException(restriccion);
         }
     }
 
-    /** Monto, plazo y TEA contra las condiciones del tipo de préstamo (HU-02 RN-04 y RN-05). */
     public void validarCondiciones(TipoPrestamo tipo) {
         validarPlazoYTasa(tipo);
         validarMonto(tipo);
     }
 
-    /** HU-02 RN-04 / CA-04: lanza MontoInvalidoException si el monto está fuera de los límites. */
     public void validarMonto(TipoPrestamo tipo) {
+
         exigirTipo(tipo);
-        if (tipo.getMontoMinimo() == null || tipo.getMontoMaximo() == null) {
+
+        if (tipo.getMontoMinimo() == null
+                || tipo.getMontoMaximo() == null) {
+
             throw new IllegalArgumentException(
-                    "No existe una política crediticia definida para el tipo de préstamo.");
+                    "No existe una política crediticia definida "
+                    + "para el tipo de préstamo.");
         }
+
         if (!montoCumple(tipo)) {
-            throw new MontoInvalidoException("El monto no es válido: debe estar entre "
-                    + tipo.getMontoMinimo() + " y " + tipo.getMontoMaximo() + ".");
+            throw new MontoInvalidoException(
+                    "El monto no es válido: debe estar entre "
+                    + tipo.getMontoMinimo()
+                    + " y " + tipo.getMontoMaximo() + ".");
         }
     }
 
-    /** HU-02 RN-05 / CA-06: el plazo y la TEA deben cumplir las condiciones del tipo de préstamo. */
     public void validarPlazoYTasa(TipoPrestamo tipo) {
+
         exigirTipo(tipo);
+
         if (!plazoCumple(tipo)) {
-            throw new IllegalArgumentException("El plazo no cumple con las condiciones del tipo de préstamo ("
-                    + tipo.getPlazoMinimo() + " a " + tipo.getPlazoMaximo() + " cuotas).");
+            throw new IllegalArgumentException(
+                    "El plazo no cumple con las condiciones "
+                    + "del tipo de préstamo ("
+                    + tipo.getPlazoMinimo() + " a "
+                    + tipo.getPlazoMaximo() + " cuotas).");
         }
+
         if (!teaCumple(tipo)) {
-            throw new IllegalArgumentException("La TEA no cumple con las condiciones del tipo de préstamo ("
-                    + comoPorcentaje(tipo.getTasaMinima()) + " a " + comoPorcentaje(tipo.getTasaMaxima()) + ").");
+            throw new IllegalArgumentException(
+                    "La TEA no cumple con las condiciones "
+                    + "del tipo de préstamo ("
+                    + comoPorcentaje(tipo.getTasaMinima())
+                    + " a "
+                    + comoPorcentaje(tipo.getTasaMaxima())
+                    + ").");
         }
     }
 
     public boolean montoCumple(TipoPrestamo tipo) {
-        return tipo.getMontoMinimo() != null && tipo.getMontoMaximo() != null
-                && montoSolicitado.compareTo(tipo.getMontoMinimo()) >= 0
-                && montoSolicitado.compareTo(tipo.getMontoMaximo()) <= 0;
+
+        return tipo.getMontoMinimo() != null
+                && tipo.getMontoMaximo() != null
+                && montoSolicitado.compareTo(
+                        tipo.getMontoMinimo()) >= 0
+                && montoSolicitado.compareTo(
+                        tipo.getMontoMaximo()) <= 0;
     }
 
     public boolean plazoCumple(TipoPrestamo tipo) {
-        return tienePlazoEntero() && getPlazoCuotas() >= tipo.getPlazoMinimo()
+
+        return tienePlazoEntero()
+                && getPlazoCuotas() >= tipo.getPlazoMinimo()
                 && getPlazoCuotas() <= tipo.getPlazoMaximo();
     }
 
     public boolean teaCumple(TipoPrestamo tipo) {
-        return tea.compareTo(tipo.getTasaMinima()) >= 0 && tea.compareTo(tipo.getTasaMaxima()) <= 0;
+
+        return tea.compareTo(tipo.getTasaMinima()) >= 0
+                && tea.compareTo(tipo.getTasaMaxima()) <= 0;
     }
 
     private void exigirTipo(TipoPrestamo tipo) {
+
         if (tipo == null) {
-            throw new IllegalArgumentException("El tipo de préstamo seleccionado no está registrado.");
+            throw new IllegalArgumentException(
+                    "El tipo de préstamo seleccionado no está registrado.");
         }
     }
 
+    // =====================================================
+    // HU03: GENERAR CRONOGRAMA DE PAGOS
+    // =====================================================
+
+    /**
+     * Valida los datos necesarios para generar el cronograma.
+     * CP04, CP05, CP06, CP07 y CP08.
+     */
     public void validarPuedeGenerarCronograma() {
+
+        // CP04: préstamo no vigente.
         if (!estaVigente()) {
-            throw new IllegalArgumentException("Solo se puede generar el cronograma de un préstamo vigente.");
+            throw new IllegalArgumentException(
+                    "Solo se puede generar el cronograma "
+                    + "de un préstamo vigente.");
         }
+
+        // CP08: datos obligatorios vacíos.
         List<String> faltantes = new ArrayList<>();
+
         if (montoSolicitado == null) {
             faltantes.add("monto");
         }
+
         if (plazo == null) {
             faltantes.add("plazo");
         }
+
         if (tea == null) {
             faltantes.add("TEA");
         }
+
         if (fechaDesembolso == null) {
             faltantes.add("fecha de desembolso");
         }
+
         if (!faltantes.isEmpty()) {
-            throw new IllegalArgumentException("Faltan datos obligatorios del préstamo: "
-                    + String.join(", ", faltantes) + ". No se generó el cronograma.");
+            throw new IllegalArgumentException(
+                    "Faltan datos obligatorios del préstamo: "
+                    + String.join(", ", faltantes)
+                    + ". No se generó el cronograma.");
         }
+
+        // CP06: plazo decimal.
         if (!tienePlazoEntero()) {
             throw new IllegalArgumentException(MENSAJE_PLAZO_ENTERO);
         }
-        if (montoSolicitado.signum() <= 0 || plazo.signum() <= 0 || tea.signum() <= 0) {
+
+        // CP05 y CP07: valores iguales o menores a cero.
+        if (montoSolicitado.signum() <= 0
+                || plazo.signum() <= 0
+                || tea.signum() <= 0) {
+
             throw new IllegalArgumentException(
-                    "Los datos del préstamo no son válidos (monto, plazo o TEA). No se generó el cronograma.");
+                    "Los datos del préstamo no son válidos "
+                    + "(monto, plazo o TEA). "
+                    + "No se generó el cronograma.");
         }
     }
 
-    /** TEM = (1 + TEA)^(1/12) - 1. Lanza ArithmeticException si no se puede calcular. */
+    /**
+     * Calcula la Tasa Efectiva Mensual.
+     * TEM = (1 + TEA)^(1/12) - 1.
+     *
+     * La TEA se representa como fracción decimal.
+     * Ejemplo: 20 % = 0.20.
+     */
     public BigDecimal calcularTem() {
         if (tea == null) {
-            throw new ArithmeticException("No se pudo calcular la TEM: la TEA no está definida.");
+            throw new ArithmeticException(
+                    "No se pudo calcular la TEM: "
+                    + "la TEA no está definida.");
         }
-        double tem = Math.pow(1.0 + tea.doubleValue(), 1.0 / 12.0) - 1.0;
-        if (Double.isNaN(tem) || Double.isInfinite(tem) || tem <= 0) {
-            throw new ArithmeticException("No se pudo calcular la TEM con la TEA indicada.");
+
+        double tem = Math.pow(
+                1.0 + tea.doubleValue(),
+                1.0 / 12.0) - 1.0;
+
+        if (Double.isNaN(tem)
+                || Double.isInfinite(tem)
+                || tem <= 0) {
+
+            throw new ArithmeticException(
+                    "No se pudo calcular la TEM con la TEA indicada.");
         }
+
         return BigDecimal.valueOf(tem);
     }
 
-    /** Cuota fija mensual (método francés). Lanza ArithmeticException si no se puede calcular. */
+    /**
+     * Calcula la cuota fija mensual mediante el método francés.
+     */
     public BigDecimal calcularCuotaFija() {
-        if (montoSolicitado == null || !tienePlazoEntero() || getPlazoCuotas() <= 0) {
-            throw new ArithmeticException("No se pudo calcular la cuota: monto o plazo no válidos.");
+
+        if (montoSolicitado == null
+                || !tienePlazoEntero()
+                || getPlazoCuotas() <= 0) {
+
+            throw new ArithmeticException(
+                    "No se pudo calcular la cuota: "
+                    + "monto o plazo no válidos.");
         }
+
         BigDecimal tem = calcularTem();
-        BigDecimal factor = BigDecimal.ONE.add(tem).pow(getPlazoCuotas(), PRECISION);
+
+        BigDecimal factor = BigDecimal.ONE
+                .add(tem)
+                .pow(getPlazoCuotas(), PRECISION);
+
         BigDecimal denominador = factor.subtract(BigDecimal.ONE);
+
         if (denominador.signum() <= 0) {
-            throw new ArithmeticException("No se pudo calcular la cuota mensual.");
+            throw new ArithmeticException(
+                    "No se pudo calcular la cuota mensual.");
         }
-        BigDecimal cuota = montoSolicitado.multiply(tem, PRECISION)
+
+        BigDecimal cuota = montoSolicitado
+                .multiply(tem, PRECISION)
                 .multiply(factor, PRECISION)
                 .divide(denominador, PRECISION);
-        cuota = cuota.setScale(ESCALA_MONEDA, RoundingMode.HALF_UP);
+
+        cuota = cuota.setScale(
+                ESCALA_MONEDA,
+                RoundingMode.HALF_UP);
+
         if (cuota.signum() <= 0) {
-            throw new ArithmeticException("La cuota mensual calculada no es válida.");
+            throw new ArithmeticException(
+                    "La cuota mensual calculada no es válida.");
         }
+
         return cuota;
     }
 
+    /**
+     * Calcula el interés mensual sobre el saldo anterior.
+     */
     public BigDecimal calcularInteres(BigDecimal saldoAnterior) {
-        return saldoAnterior.multiply(calcularTem(), PRECISION).setScale(ESCALA_MONEDA, RoundingMode.HALF_UP);
+
+        return saldoAnterior
+                .multiply(calcularTem(), PRECISION)
+                .setScale(
+                        ESCALA_MONEDA,
+                        RoundingMode.HALF_UP);
     }
 
-
+    /**
+     * Genera el cronograma de pagos.
+     * CP02, CP03, CP09 y CP10.
+     */
     public Cronograma generarCronograma() {
+
+        // Validar los datos del préstamo.
         validarPuedeGenerarCronograma();
 
         Cronograma cronograma = new Cronograma(this);
+
         BigDecimal cuotaFija = calcularCuotaFija();
-        BigDecimal saldo = montoSolicitado.setScale(ESCALA_MONEDA, RoundingMode.HALF_UP);
+
+        BigDecimal saldo = montoSolicitado.setScale(
+                ESCALA_MONEDA,
+                RoundingMode.HALF_UP);
 
         int plazoCuotas = getPlazoCuotas();
+
         for (int numero = 1; numero <= plazoCuotas; numero++) {
+
             BigDecimal interes = calcularInteres(saldo);
             BigDecimal amortizacion;
             BigDecimal cuota;
+
+            // Ajuste de la última cuota para cerrar el saldo en cero.
             if (numero == plazoCuotas) {
+
                 amortizacion = saldo;
                 cuota = interes.add(amortizacion);
+
             } else {
+
                 amortizacion = cuotaFija.subtract(interes);
                 cuota = cuotaFija;
             }
-            BigDecimal saldoPendiente = saldo.subtract(amortizacion);
 
-            cronograma.agregarCuota(new DetalleCronograma(numero, fechaDesembolso.plusMonths(numero),
-                    saldo, interes, amortizacion, cuota, saldoPendiente));
+            BigDecimal saldoPendiente =
+                    saldo.subtract(amortizacion);
+
+            cronograma.agregarCuota(
+                    new DetalleCronograma(
+                            numero,
+                            fechaDesembolso.plusMonths(numero),
+                            saldo,
+                            interes,
+                            amortizacion,
+                            cuota,
+                            saldoPendiente));
+
             saldo = saldoPendiente;
         }
 
-        if (!cronograma.esConsistente()) {
-            throw new CronogramaInconsistenteException("El total de amortizaciones no coincide con el monto del "
-                    + "préstamo o el saldo pendiente final no es cero. No se guardó el cronograma.");
-        }
+        // CP10: impedir cronogramas inconsistentes.
+        cronograma.validarConsistencia();
+
         return cronograma;
     }
 
+    // MÉTODOS AUXILIARES
+
     private String comoPorcentaje(BigDecimal fraccion) {
-        return fraccion.multiply(new BigDecimal("100")).stripTrailingZeros().toPlainString() + " %";
+
+        return fraccion
+                .multiply(new BigDecimal("100"))
+                .stripTrailingZeros()
+                .toPlainString() + " %";
     }
 
-    private void agregarSiVacio(List<String> faltantes, String valor, String campo) {
+    private void agregarSiVacio(
+            List<String> faltantes,
+            String valor,
+            String campo) {
+
         if (valor == null || valor.trim().isEmpty()) {
             faltantes.add(campo);
         }
     }
 
     private void validarLongitud(String valor, String campo) {
+
         if (valor != null && valor.length() > 255) {
+
             throw new IllegalArgumentException(
-                    "El campo '" + campo + "' no puede superar los 255 caracteres.");
+                    "El campo '" + campo
+                    + "' no puede superar los 255 caracteres.");
         }
     }
 }
