@@ -70,18 +70,15 @@ public class ClienteController {
         }
     }
 
-    public void desactivar() {
+    public void desactivar(Cliente seleccionado) {
         try {
             Usuario.validarSesionIniciada(Sesion.getUsuario()); // HU-01 RN-07
-            String codigo = vista.obtenerCodigoFormulario();
-            if (codigo.isEmpty()) {
-                throw new IllegalArgumentException("Seleccione un cliente de la lista antes de desactivarlo.");
-            }
+            String codigo = seleccionado.getCodigo();
             Cliente cliente = clienteDAO.buscarPorCodigo(codigo);
             Cliente.validarRegistrado(cliente);
             cliente.validarPuedeDesactivarse(clienteDAO.listarEstadosPrestamos(codigo));
 
-            if (!vista.confirmar("¿Desea desactivar al cliente " + vista.obtenerNombreCompletoFormulario() + "?",
+            if (!vista.confirmar("¿Desea desactivar al cliente " + (cliente.getNombres() + " " + cliente.getApellidos()) + "?",
                     "Confirmar desactivación")) {
                 return;
             }

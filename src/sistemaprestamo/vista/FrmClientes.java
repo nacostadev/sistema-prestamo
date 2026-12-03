@@ -15,6 +15,8 @@ import java.util.List;
 import javax.swing.JComboBox;
 import javax.swing.JOptionPane;
 import javax.swing.ListSelectionModel;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
 import sistemaprestamo.controlador.ClienteController;
 import sistemaprestamo.modelo.Cliente;
@@ -45,6 +47,17 @@ public class FrmClientes extends javax.swing.JFrame {
         cboEstado.setEnabled(false);
         txtBusqueda.addActionListener(e -> controlador.listar());
         controlador = new ClienteController(this);
+        // Al limpiar completamente el buscador se restaura la lista general.
+        txtBusqueda.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent e) { revisarBusqueda(); }
+            @Override public void removeUpdate(DocumentEvent e) { revisarBusqueda(); }
+            @Override public void changedUpdate(DocumentEvent e) { revisarBusqueda(); }
+            private void revisarBusqueda() {
+                if (txtBusqueda.getText().trim().isEmpty()) {
+                    javax.swing.SwingUtilities.invokeLater(() -> controlador.listar());
+                }
+            }
+        });
         ajustarFormulario();
         controlador.iniciar();
         
@@ -773,8 +786,11 @@ public class FrmClientes extends javax.swing.JFrame {
                     "Desactivación", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        cargarClienteSeleccionado();
-        controlador.desactivar();
+        // No cargar los datos en el formulario de edición al desactivar.
+        int fila = tblClientes.convertRowIndexToModel(tblClientes.getSelectedRow());
+        if (fila >= 0 && fila < clientesMostrados.size()) {
+            controlador.desactivar(clientesMostrados.get(fila));
+        }
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
