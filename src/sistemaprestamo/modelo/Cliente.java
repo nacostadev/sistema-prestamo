@@ -3,8 +3,9 @@ package sistemaprestamo.modelo;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.Period;
+import java.util.ArrayList;
 import java.util.List;
-
+import java.util.Objects;
 
 public class Cliente {
 
@@ -42,7 +43,7 @@ public class Cliente {
     private static final int EDAD_MINIMA = 18;
 
     private static final String EXPRESION_DNI = "^\\d{8}$";
-    private static final String EXPRESION_CORREO = "^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+$";
+    private static final String EXPRESION_CORREO = "^[\\w.+-]+@([\\w-]+\\.)++[\\w-]+$";
     private static final String EXPRESION_TELEFONO = "^\\d{9}$";
 
     private String codigo;
@@ -262,10 +263,9 @@ public class Cliente {
         validarLongitud(observaciones, "observaciones", 255);
     }
 
-
     public void validarDocumentoUnico(List<Cliente> clientesConElMismoDocumento) {
         for (Cliente existente : clientesConElMismoDocumento) {
-            if (!existente.getCodigo().equals(codigo)) {
+            if (!Objects.equals(existente.getCodigo(), codigo)) {
                 throw new IllegalArgumentException(
                         "Ya existe un cliente registrado con ese número de documento.");
             }
@@ -277,7 +277,6 @@ public class Cliente {
             throw new IllegalArgumentException("El cliente no está registrado en el sistema.");
         }
     }
-
 
     /** @param codigosEstadoPrestamos código de estado de cada préstamo del cliente (EP01...EP04) */
     public void validarPuedeDesactivarse(List<String> codigosEstadoPrestamos) {
@@ -291,7 +290,7 @@ public class Cliente {
     }
 
     String obtenerCamposObligatoriosFaltantes() {
-        List<String> faltantes = new java.util.ArrayList<>();
+        List<String> faltantes = new ArrayList<>();
         agregarSiVacio(faltantes, tipoDocumentoCodigo, "tipo de documento");
         agregarSiVacio(faltantes, numeroDocumento, "número de documento");
         agregarSiVacio(faltantes, nombres, "nombres");

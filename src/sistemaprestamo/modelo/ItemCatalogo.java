@@ -25,10 +25,10 @@ public class ItemCatalogo {
         if (this == otro) {
             return true;
         }
-        if (!(otro instanceof ItemCatalogo)) {
+        if (!(otro instanceof ItemCatalogo item)) {
             return false;
         }
-        return Objects.equals(codigo, ((ItemCatalogo) otro).codigo);
+        return Objects.equals(codigo, item.codigo);
     }
 
     @Override

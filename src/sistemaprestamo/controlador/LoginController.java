@@ -1,8 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
-
 package sistemaprestamo.controlador;
 
 import java.sql.SQLException;
@@ -58,6 +53,9 @@ public class LoginController {
 
     /** Compara la contraseña escrita con el hash BCrypt guardado en Seguridad.Usuarios. */
     static boolean verificarBCrypt(String clave, String hash) {
+        if (hash == null || hash.isEmpty()) {
+            return false;
+        }
         try {
             return BCrypt.checkpw(clave, hash);
         } catch (IllegalArgumentException hashInvalido) {

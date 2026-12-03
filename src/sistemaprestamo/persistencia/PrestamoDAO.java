@@ -1,19 +1,31 @@
 package sistemaprestamo.persistencia;
 
-import java.sql.Connection;
 import java.sql.CallableStatement;
+import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
+import sistemaprestamo.modelo.Cliente;
 import sistemaprestamo.modelo.Prestamo;
 import sistemaprestamo.modelo.TipoPrestamo;
 
 public class PrestamoDAO {
 
+    private static final String PREFIJO_CODIGO = "PR";
+    private static final int CIFRAS_CODIGO = 4;
+
     private static final String SQL_MAXIMO_CODIGO = "SELECT MAX(PrestamosCodigo) FROM Prestamo.Prestamos";
+
+    /** Fuerza el inicio de la transacción antes de pedir el bloqueo de aplicación. */
+    private static final String SQL_INICIAR_TRANSACCION =
+            "SELECT TOP (1) PrestamosCodigo FROM Prestamo.Prestamos";
+
+    private static final String SQL_BLOQUEO_CODIGO = "{? = call sys.sp_getapplock(?, ?, ?, ?)}";
+    private static final String RECURSO_BLOQUEO = "Prestamo.PrestamosCodigo";
+    private static final int ESPERA_BLOQUEO_MS = 10000;
 
     private static final String SQL_INSERTAR =
             "INSERT INTO Prestamo.Prestamos "
@@ -38,6 +50,15 @@ public class PrestamoDAO {
             + "INNER JOIN Prestamo.Monedas AS m ON m.MonedasCodigo = p.MonedasCodigo "
             + "INNER JOIN Prestamo.EstadosPrestamo AS e ON e.EstadosPrestamoCodigo = p.EstadosPrestamoCodigo ";
 
+    private static final String SQL_LISTAR =
+            SQL_CONSULTAR + "ORDER BY p.PrestamosCodigo";
+
+    private static final String SQL_BUSCAR_POR_CODIGO =
+            SQL_CONSULTAR + "WHERE p.PrestamosCodigo = ? ORDER BY p.PrestamosCodigo";
+
+    private static final String SQL_LISTAR_POR_CLIENTE =
+            SQL_CONSULTAR + "WHERE p.ClientesCodigo = ? ORDER BY p.PrestamosCodigo";
+
     /** Tipos de préstamo con su plazo, TEA (RN-05) y los límites de monto de su política crediticia (RN-04). */
     private static final String SQL_TIPOS_PRESTAMO =
             "SELECT t.TiposPrestamoCodigo, t.TiposPrestamoNombre, "
@@ -47,150 +68,112 @@ public class PrestamoDAO {
             + "FROM Prestamo.TiposPrestamo AS t "
             + "LEFT JOIN Prestamo.PoliticaCredito AS p ON p.TiposPrestamoCodigo = t.TiposPrestamoCodigo ";
 
+    private static final String SQL_CLIENTE =
+            "SELECT ClientesApellidos, ClientesNombres, ClientesEstado "
+            + "FROM Cliente.Clientes WHERE ClientesCodigo = ?";
+
+    private static final String SQL_ESTADOS_PRESTAMOS_CLIENTE =
+            "SELECT e.EstadosPrestamoNombre "
+            + "FROM Prestamo.Prestamos AS p "
+            + "INNER JOIN Prestamo.EstadosPrestamo AS e "
+            + "ON e.EstadosPrestamoCodigo = p.EstadosPrestamoCodigo "
+            + "WHERE p.ClientesCodigo = ?";
 
     public String registrar(Prestamo prestamo) throws SQLException {
         // RN-08: también bloquear inserciones que no pasen por PrestamoController.
         prestamo.validarFechaDesembolso();
 
         try (Connection conexion = Conexion.getConnection()) {
-
             conexion.setAutoCommit(false);
-
             try {
-                try (PreparedStatement inicio = conexion.prepareStatement(
-                        "SELECT TOP (1) PrestamosCodigo "
-                        + "FROM Prestamo.Prestamos")) {
-
-                    inicio.execute();
-                }
-
-                try (CallableStatement bloqueo = conexion.prepareCall(
-                        "{? = call sys.sp_getapplock(?, ?, ?, ?)}")) {
-
-                    bloqueo.registerOutParameter(
-                            1, java.sql.Types.INTEGER);
-
-                    bloqueo.setString(
-                            2, "Prestamo.PrestamosCodigo");
-
-                    bloqueo.setString(3, "Exclusive");
-                    bloqueo.setString(4, "Transaction");
-                    bloqueo.setInt(5, 10000);
-
-                    bloqueo.execute();
-
-                    int resultado = bloqueo.getInt(1);
-
-                    System.out.println(
-                            "Resultado del bloqueo: " + resultado);
-
-                    if (resultado < 0) {
-                        throw new SQLException(
-                                "No se pudo obtener el bloqueo. "
-                                + "Código: " + resultado);
-                    }
-                }
+                iniciarTransaccion(conexion);
+                bloquearCodigoPrestamo(conexion);
 
                 // Comprobar de nuevo antes de insertar, dentro de la transacción.
                 // No depender solamente de la selección realizada en el formulario.
                 validarSituacionClienteEnTransaccion(conexion, prestamo.getClienteCodigo());
 
                 String codigo = Conexion.siguienteCodigo(
-                        conexion,
-                        SQL_MAXIMO_CODIGO,
-                        "PR",
-                        4
-                );
+                        conexion, SQL_MAXIMO_CODIGO, PREFIJO_CODIGO, CIFRAS_CODIGO);
 
                 // RN-08: última verificación antes del INSERT, también si cambió el día.
                 prestamo.validarFechaDesembolso();
-
-                try (PreparedStatement sentencia =
-                        conexion.prepareStatement(SQL_INSERTAR)) {
-
-                    sentencia.setString(1, codigo);
-
-                    sentencia.setString(
-                            2, prestamo.getClienteCodigo());
-
-                    sentencia.setString(
-                            3, prestamo.getTipoPrestamoCodigo());
-
-                    sentencia.setBigDecimal(
-                            4, prestamo.getMontoSolicitado());
-
-                    sentencia.setInt(
-                            5, prestamo.getPlazoCuotas());
-
-                    sentencia.setBigDecimal(
-                            6, prestamo.getTea());
-
-                    sentencia.setString(
-                            7, prestamo.getModalidadPagoCodigo());
-
-                    sentencia.setDate(
-                            8, java.sql.Date.valueOf(
-                                    prestamo.getFechaDesembolso()));
-
-                    sentencia.setString(
-                            9, prestamo.getMonedaCodigo());
-
-                    asignarOpcional(
-                            sentencia, 10,
-                            prestamo.getGarantiaCodigo());
-
-                    asignarOpcional(
-                            sentencia, 11,
-                            prestamo.getObservaciones());
-
-                    asignarOpcional(
-                            sentencia, 12,
-                            prestamo.getDescripcionDestino());
-
-                    sentencia.setString(
-                            13, Prestamo.ESTADO_VIGENTE);
-
-                    int filas = sentencia.executeUpdate();
-
-                    if (filas != 1) {
-                        throw new SQLException(
-                                "No se pudo insertar el préstamo.");
-                    }
-                }
+                insertar(conexion, prestamo, codigo);
 
                 conexion.commit();
-
                 prestamo.setCodigo(codigo);
-
-                System.out.println(
-                        "Préstamo registrado: " + codigo);
-
                 return codigo;
-
             } catch (SQLException | RuntimeException excepcion) {
-
-                try {
-                    conexion.rollback();
-                } catch (SQLException errorRollback) {
-                    excepcion.addSuppressed(errorRollback);
-                }
-
+                revertir(conexion, excepcion);
                 throw excepcion;
             }
+        }
+    }
+
+    /** Fuerza el inicio de la transacción (owner "Transaction" de sp_getapplock). */
+    private void iniciarTransaccion(Connection conexion) throws SQLException {
+        try (PreparedStatement sentencia = conexion.prepareStatement(SQL_INICIAR_TRANSACCION)) {
+            sentencia.execute();
+        }
+    }
+
+    /** Bloqueo exclusivo del correlativo para evitar códigos duplicados con registros simultáneos. */
+    private void bloquearCodigoPrestamo(Connection conexion) throws SQLException {
+        try (CallableStatement bloqueo = conexion.prepareCall(SQL_BLOQUEO_CODIGO)) {
+            bloqueo.registerOutParameter(1, Types.INTEGER);
+            bloqueo.setString(2, RECURSO_BLOQUEO);
+            bloqueo.setString(3, "Exclusive");
+            bloqueo.setString(4, "Transaction");
+            bloqueo.setInt(5, ESPERA_BLOQUEO_MS);
+            bloqueo.execute();
+
+            int resultado = bloqueo.getInt(1);
+            if (resultado < 0) {
+                throw new SQLException("No se pudo obtener el bloqueo. Código: " + resultado);
+            }
+        }
+    }
+
+    private void insertar(Connection conexion, Prestamo prestamo, String codigo) throws SQLException {
+        try (PreparedStatement sentencia = conexion.prepareStatement(SQL_INSERTAR)) {
+            sentencia.setString(1, codigo);
+            sentencia.setString(2, prestamo.getClienteCodigo());
+            sentencia.setString(3, prestamo.getTipoPrestamoCodigo());
+            sentencia.setBigDecimal(4, prestamo.getMontoSolicitado());
+            sentencia.setInt(5, prestamo.getPlazoCuotas());
+            sentencia.setBigDecimal(6, prestamo.getTea());
+            sentencia.setString(7, prestamo.getModalidadPagoCodigo());
+            sentencia.setDate(8, java.sql.Date.valueOf(prestamo.getFechaDesembolso()));
+            sentencia.setString(9, prestamo.getMonedaCodigo());
+            asignarOpcional(sentencia, 10, prestamo.getGarantiaCodigo());
+            asignarOpcional(sentencia, 11, prestamo.getObservaciones());
+            asignarOpcional(sentencia, 12, prestamo.getDescripcionDestino());
+            sentencia.setString(13, Prestamo.ESTADO_VIGENTE);
+
+            int filas = sentencia.executeUpdate();
+            if (filas != 1) {
+                throw new SQLException("No se pudo insertar el préstamo.");
+            }
+        }
+    }
+
+    private void revertir(Connection conexion, Exception excepcion) {
+        try {
+            conexion.rollback();
+        } catch (SQLException errorRollback) {
+            excepcion.addSuppressed(errorRollback);
         }
     }
 
     /** Segunda validación de cliente bajo la transacción de registro. */
     private void validarSituacionClienteEnTransaccion(Connection conexion, String codigoCliente)
             throws SQLException {
-        sistemaprestamo.modelo.Cliente cliente = null;
-        String sqlCliente = "SELECT ClientesApellidos, ClientesNombres, ClientesEstado "
-                + "FROM Cliente.Clientes WHERE ClientesCodigo = ?";
-        try (PreparedStatement sentencia = conexion.prepareStatement(sqlCliente)) {
+        Cliente cliente = null;
+        try (PreparedStatement sentencia = conexion.prepareStatement(SQL_CLIENTE)) {
             sentencia.setString(1, codigoCliente);
             try (ResultSet resultado = sentencia.executeQuery()) {
                 if (resultado.next()) {
-                    cliente = new sistemaprestamo.modelo.Cliente();
+                    cliente = new Cliente();
                     cliente.setCodigo(codigoCliente);
                     cliente.setApellidos(resultado.getString("ClientesApellidos"));
                     cliente.setNombres(resultado.getString("ClientesNombres"));
@@ -200,12 +183,7 @@ public class PrestamoDAO {
         }
 
         List<Prestamo> prestamos = new ArrayList<>();
-        String sqlPrestamos = "SELECT e.EstadosPrestamoNombre "
-                + "FROM Prestamo.Prestamos AS p "
-                + "INNER JOIN Prestamo.EstadosPrestamo AS e "
-                + "ON e.EstadosPrestamoCodigo = p.EstadosPrestamoCodigo "
-                + "WHERE p.ClientesCodigo = ?";
-        try (PreparedStatement sentencia = conexion.prepareStatement(sqlPrestamos)) {
+        try (PreparedStatement sentencia = conexion.prepareStatement(SQL_ESTADOS_PRESTAMOS_CLIENTE)) {
             sentencia.setString(1, codigoCliente);
             try (ResultSet resultado = sentencia.executeQuery()) {
                 while (resultado.next()) {
@@ -219,18 +197,17 @@ public class PrestamoDAO {
     }
 
     public List<Prestamo> listar() throws SQLException {
-        return consultar("", null);
+        return consultar(SQL_LISTAR, null);
     }
 
     public Prestamo buscarPorCodigo(String codigoPrestamo) throws SQLException {
-        List<Prestamo> encontrados = consultar("WHERE p.PrestamosCodigo = ? ", codigoPrestamo);
+        List<Prestamo> encontrados = consultar(SQL_BUSCAR_POR_CODIGO, codigoPrestamo);
         return encontrados.isEmpty() ? null : encontrados.get(0);
     }
 
     public List<Prestamo> listarPorCliente(String codigoCliente) throws SQLException {
-        return consultar("WHERE p.ClientesCodigo = ? ", codigoCliente);
+        return consultar(SQL_LISTAR_POR_CLIENTE, codigoCliente);
     }
-
 
     public TipoPrestamo buscarTipoPrestamo(String codigoTipo) throws SQLException {
         try (Connection conexion = Conexion.getConnection();
@@ -268,11 +245,10 @@ public class PrestamoDAO {
                 resultado.getBigDecimal("PoliticaCreditoMontoMaximo"));
     }
 
-    private List<Prestamo> consultar(String filtro, String valor) throws SQLException {
+    private List<Prestamo> consultar(String sql, String valor) throws SQLException {
         List<Prestamo> prestamos = new ArrayList<>();
         try (Connection conexion = Conexion.getConnection();
-             PreparedStatement sentencia = conexion.prepareStatement(
-                     SQL_CONSULTAR + filtro + "ORDER BY p.PrestamosCodigo")) {
+             PreparedStatement sentencia = conexion.prepareStatement(sql)) {
             if (valor != null) {
                 sentencia.setString(1, valor);
             }

@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Function;
 
 public class Cronograma {
 
@@ -49,35 +50,25 @@ public class Cronograma {
     // REGLAS DE NEGOCIO
 
     public BigDecimal calcularTotalAmortizado() {
-        BigDecimal total = BigDecimal.ZERO;
-
-        for (DetalleCronograma cuota : detalle) {
-            if (cuota.getAmortizacion() != null) {
-                total = total.add(cuota.getAmortizacion());
-            }
-        }
-
-        return total;
+        return sumarImportes(DetalleCronograma::getAmortizacion);
     }
 
     public BigDecimal calcularTotalIntereses() {
-        BigDecimal total = BigDecimal.ZERO;
-
-        for (DetalleCronograma cuota : detalle) {
-            if (cuota.getInteres() != null) {
-                total = total.add(cuota.getInteres());
-            }
-        }
-
-        return total;
+        return sumarImportes(DetalleCronograma::getInteres);
     }
 
     public BigDecimal calcularTotalPagado() {
+        return sumarImportes(DetalleCronograma::getCuota);
+    }
+
+    /** Suma los importes indicados ignorando las cuotas sin valor. */
+    private BigDecimal sumarImportes(Function<DetalleCronograma, BigDecimal> importe) {
         BigDecimal total = BigDecimal.ZERO;
 
         for (DetalleCronograma cuota : detalle) {
-            if (cuota.getCuota() != null) {
-                total = total.add(cuota.getCuota());
+            BigDecimal valor = importe.apply(cuota);
+            if (valor != null) {
+                total = total.add(valor);
             }
         }
 

@@ -33,7 +33,8 @@ public class PrestamoTest {
         p.setPlazoCuotas(plazo);
         p.setTea(tea == null ? null : bd(tea));
         p.setModalidadPagoCodigo("MP01");
-        p.setFechaDesembolso(LocalDate.of(2026, 4, 1));
+        // Fecha relativa al día de ejecución: validar() exige hoy o hasta 30 días después (RN-08).
+        p.setFechaDesembolso(LocalDate.now());
         p.setMonedaCodigo("MO01");
         return p;
     }
@@ -623,20 +624,20 @@ public class PrestamoTest {
         prestamo("10000",12,null).teaCumple(tipoPersonal()));
     }
 
-    // BLOQUE 10: HU-02 RN-02: Casos límite de redondeo. Con el modelo actual estas dos pruebas pueden FALLAR; sirven para documentar defectos, no están omitidas.
+    // BLOQUE 10: HU-02 RN-02: un importe que al normalizarse queda en cero ya no es válido.
 
     @Test
-    public void testDefectoMontoPequenoRedondeaACero() {
-        Prestamo p=prestamo("0.001",12,"0.2");
-        p.validar();
-        assertTrue("El monto normalizado debe seguir siendo > 0",p.getMontoSolicitado().signum()>0);
+    public void testMontoPequenoQueRedondeaACeroSeRechaza() {
+        Prestamo p = prestamo("0.001", 12, "0.2");
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, p::validar);
+        assertTrue("El mensaje debe referirse al monto", error.getMessage().contains("monto"));
     }
 
     @Test
-    public void testDefectoTeaPequenaRedondeaACero() {
-        Prestamo p=prestamo("10000",12,"0.00001");
-        p.validar();
-        assertTrue("La TEA normalizada debe seguir siendo > 0",p.getTea().signum()>0);
+    public void testTeaPequenaQueRedondeaACeroSeRechaza() {
+        Prestamo p = prestamo("10000", 12, "0.00001");
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, p::validar);
+        assertTrue("El mensaje debe referirse a la TEA", error.getMessage().contains("TEA"));
     }
 
 }

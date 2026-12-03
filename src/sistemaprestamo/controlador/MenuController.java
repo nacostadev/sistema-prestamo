@@ -1,10 +1,5 @@
 package sistemaprestamo.controlador;
 
-import sistemaprestamo.vista.FrmClientes;
-import sistemaprestamo.vista.FrmCronogramaPagos;
-import sistemaprestamo.vista.FrmMenuOpcion;
-//import sistemaprestamo.vista.FrmPrestamo;
-import sistemaprestamo.vista.FrmRegistroPrestamo;
 import java.awt.BorderLayout;
 import java.awt.GraphicsConfiguration;
 import java.awt.Insets;
@@ -19,12 +14,14 @@ import javax.swing.JFrame;
 import javax.swing.JPanel;
 import sistemaprestamo.modelo.Sesion;
 import sistemaprestamo.modelo.Usuario;
+import sistemaprestamo.vista.FrmClientes;
+import sistemaprestamo.vista.FrmCronogramaPagos;
+import sistemaprestamo.vista.FrmMenuOpcion;
+import sistemaprestamo.vista.FrmRegistroPrestamo;
 
 public class MenuController {
 
-    //public static final String INICIO   = "INICIO";
     public static final String PRESTAMO = "PRESTAMO";
-    //public static final String CONSULTA = "CONSULTA";
     public static final String CRONOGRAMA = "CRONOGRAMA";
     public static final String CLIENTES = "CLIENTES";
     public static final String REPORTES = "REPORTES";
@@ -80,7 +77,7 @@ public class MenuController {
 
     public void cerrarSesion() {
         if (vista.confirmar("Cerrar Sesión", "¿Desea cerrar sesión?")) {
-            System.exit(0);
+            cerrar();
         }
     }
 
@@ -108,6 +105,7 @@ public class MenuController {
     }
 
     public void cerrar() {
+        Sesion.cerrar();
         System.exit(0);
     }
 }

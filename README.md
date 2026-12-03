@@ -1,240 +1,235 @@
-# SistemaFinanciero
+# SistemaPrestamoFinancieroG4
 
-## 1. Descripción del proyecto
+Aplicación de escritorio para la gestión de clientes, préstamos y cronogramas de pago, desarrollada en Java con Swing y el patrón MVC.
 
-**SistemaFinanciero** es un proyecto desarrollado en Java que utiliza el patrón arquitectónico MVC (Modelo-Vista-Controlador), con una estructura organizada para separar la interfaz gráfica, la lógica de negocio, el control de las operaciones y el acceso a la base de datos.
+## 1. Descripción
 
-En esta primera etapa se establece la estructura base del proyecto y la configuración de la conexión con MySQL. Sobre esta estructura se implementarán progresivamente las funcionalidades del sistema.
+El sistema permite iniciar sesión como Analista de Crédito, gestionar clientes, registrar préstamos financieros y generar su cronograma de pagos. La interfaz está construida con Swing y el tema FlatLaf; la persistencia se realiza con JDBC sobre SQL Server.
 
-## 2. Tecnologías utilizadas
+El proyecto es un **proyecto Java with Ant de Apache NetBeans**: no usa Maven ni Gradle.
 
-- **Lenguaje:** Java.
-- **IDE:** Apache NetBeans.
-- **Arquitectura:** MVC.
-- **Interfaz gráfica:** Java Swing.
-- **Acceso a datos:** JDBC.
-- **Base de datos:** MySQL.
-- **Control de versiones:** Git y GitHub.
+## 2. Tecnologías
 
-## 3. Estructura del proyecto
+| Componente | Tecnología |
+|---|---|
+| Lenguaje | Java SE (el proyecto declara `javac.source=26`) |
+| IDE | Apache NetBeans |
+| Sistema de construcción | Apache Ant (`build.xml` + `nbproject/`) |
+| Arquitectura | MVC en capas (`modelo`, `vista`, `controlador`, `persistencia`) |
+| Interfaz gráfica | Java Swing + FlatLaf 3.7.2 + JCalendar 1.4 + AbsoluteLayout |
+| Acceso a datos | JDBC con procedimientos almacenados y SQL directo |
+| Base de datos | Microsoft SQL Server |
+| Seguridad | BCrypt (`jbcrypt` 0.4) para contraseñas |
+| Pruebas | JUnit 4.13.2 + Hamcrest 1.3 |
+| Análisis estático | SonarQube + `sonar-scanner` |
+| Control de versiones | Git y GitHub |
+
+## 3. Requisitos previos
+
+- **JDK 26** (o ajustar `javac.source` y `javac.target` en `nbproject/project.properties` si se usa otro JDK).
+- **Apache NetBeans** (recomendado) o Apache Ant en el `PATH`.
+- **SQL Server** con autenticación de Windows habilitada y la base de datos `BDGestionCliente` creada.
+- El driver `mssql-jdbc-13.6.0.jre11.jar` y la librería nativa `mssql-jdbc_auth-13.6.0.x64.dll` incluidos en `lib/` (necesarios para `integratedSecurity=true`).
+
+## 4. Estructura del proyecto
 
 ```text
-SistemaFinanciero/
-├── lib/
-│   └── mysql-connector-j-x.x.x.jar
-│
+sistema-prestamo/
 ├── src/
-│   └── sistemafinanciero/
-│       ├── Principal.java
-│       │
-│       ├── modelo/
+│   └── sistemaprestamo/
+│       ├── Principal.java          # Punto de entrada (main)
+│       ├── modelo/                 # Entidades y reglas de negocio
 │       │   ├── Cliente.java
-│       │   └── ClienteService.java
-│       │
-│       ├── vista/
-│       │   └── FrmCliente.java
-│       │
-│       ├── controlador/
-│       │   └── ClienteController.java
-│       │
+│       │   ├── Prestamo.java
+│       │   ├── Cronograma.java
+│       │   ├── DetalleCronograma.java
+│       │   ├── TipoPrestamo.java
+│       │   ├── ItemCatalogo.java
+│       │   ├── Usuario.java
+│       │   ├── Sesion.java
+│       │   ├── MontoInvalidoException.java
+│       │   └── CronogramaInconsistenteException.java
+│       ├── vista/                  # Formularios Swing (+ archivos .form)
+│       │   ├── FrmLogin.java
+│       │   ├── FrmMenuOpcion.java
+│       │   ├── FrmClientes.java
+│       │   ├── FrmRegistroPrestamo.java
+│       │   └── FrmCronogramaPagos.java
+│       ├── controlador/            # Coordinación entre vista y modelo
+│       │   ├── LoginController.java
+│       │   ├── MenuController.java
+│       │   ├── ClienteController.java
+│       │   ├── PrestamoController.java
+│       │   └── CronogramaController.java
+│       ├── persistencia/           # Acceso a datos (patrón DAO)
+│       │   ├── Conexion.java
+│       │   ├── ClienteDAO.java
+│       │   ├── PrestamoDAO.java
+│       │   ├── CronogramaDAO.java
+│       │   ├── CatalogoDAO.java
+│       │   └── UsuarioDAO.java
+│       └── img/                    # Recursos gráficos
+├── test/
+│   └── sistemaprestamo/
+│       ├── modelo/                 # Pruebas unitarias (JUnit)
+│       │   ├── ClienteTest.java
+│       │   ├── PrestamoTest.java
+│       │   ├── CronogramaTest.java
+│       │   └── UsuarioTest.java
 │       └── persistencia/
-│           ├── Conexion.java
-│           └── ClienteRepository.java
-│
-├── nbproject/
-├── build.xml
+│           └── TestConexion.java   # Verificación manual de la conexión
+├── lib/                            # JARs, script SQL y respaldo de la BD
+├── nbproject/                      # Configuración generada por NetBeans
+├── build.xml                       # Script de construcción de Ant
 ├── manifest.mf
-├── .gitignore
+├── sonar-project.properties        # Configuración de análisis estático
 └── README.md
 ```
 
-> La estructura mostrada es una referencia inicial. Los nombres de las clases pueden ampliarse o cambiar conforme se implementen los módulos del sistema. El archivo `mysql-connector-j-x.x.x.jar` representa la versión del conector utilizada; debe sustituirse por el nombre real del archivo descargado.
-
-## 4. Responsabilidad de los paquetes
+## 5. Responsabilidad de los paquetes
 
 ### `modelo`
 
-Contiene las clases que representan las entidades del sistema y la lógica de negocio.
+Entidades y reglas de negocio. No conoce la base de datos ni la interfaz.
 
-- `Cliente.java`: representa los datos de un cliente.
-- `ClienteService.java`: contiene las validaciones y reglas de negocio relacionadas con las operaciones de clientes.
+- `Cliente`: datos del cliente, validación de documento, mayoría de edad y reglas para desactivarlo.
+- `Prestamo`: validación de condiciones (monto, plazo, TEA), restricciones del cliente, cálculo de TEM, cuota fija (método francés) y generación del cronograma.
+- `Cronograma` y `DetalleCronograma`: cuotas generadas y verificación de consistencia matemática.
+- `Usuario` y `Sesion`: autenticación (RN-07) y sesión del Analista de Crédito.
 
 ### `vista`
 
-Contiene las interfaces gráficas desarrolladas con Java Swing.
-
-- `FrmCliente.java`: formulario para ingresar, visualizar y gestionar los datos de los clientes.
-
-La vista no debe ejecutar consultas SQL directamente.
+Formularios Swing. No ejecutan SQL: delegan en el controlador.
 
 ### `controlador`
 
-Coordina las acciones del usuario entre la vista y la lógica de negocio.
-
-- `ClienteController.java`: recibe las acciones del formulario y solicita las operaciones correspondientes al servicio.
+Ordenan los pasos entre la vista, el modelo y la persistencia, y traducen las excepciones en mensajes para el usuario.
 
 ### `persistencia`
 
-Contiene las clases encargadas de la conexión con MySQL y las operaciones de acceso a datos.
+Clases DAO con JDBC. `Conexion` centraliza la URL de conexión y la generación de códigos correlativos.
 
-- `Conexion.java`: proporciona la conexión JDBC con la base de datos.
-- `ClienteRepository.java`: ejecuta las consultas SQL necesarias para registrar, actualizar, eliminar y consultar clientes.
+## 6. Base de datos
 
-Esta estructura utiliza una clase de acceso a datos denominada `Repository`, sin implementar el patrón DAO.
+La base de datos se llama **`BDGestionCliente`** y se organiza en cinco esquemas:
 
-### `Principal.java`
+| Esquema | Contenido |
+|---|---|
+| `Seguridad` | `Usuarios` (contraseña almacenada como hash BCrypt) |
+| `Personal` | `Analistas` |
+| `Cliente` | `Clientes`, `TiposDocumento`, `EstadosCiviles` |
+| `Prestamo` | `Prestamos`, `TiposPrestamo`, `PoliticaCredito`, `ModalidadesPago`, `Monedas`, `Garantias`, `EstadosPrestamo` |
+| `Cronograma` | `Cronogramas`, `DetalleCronograma` |
 
-Es el punto de entrada de la aplicación. Contiene el método `main` y permite iniciar la interfaz gráfica.
+Incluye los procedimientos `Cliente.sp_Cliente_Listar`, `sp_Cliente_Registrar`, `sp_Cliente_Actualizar` y `sp_Cliente_Desactivar`.
 
-## 5. Flujo de funcionamiento
+El script de creación está en `lib/BD_Sistema_Prestamo.sql`.
 
-El flujo general de la aplicación será el siguiente:
+### Configuración de la conexión
 
-1. El usuario interactúa con la vista.
-2. El controlador recibe la acción.
-3. El servicio valida los datos y aplica las reglas de negocio.
-4. La clase de persistencia ejecuta las consultas mediante JDBC.
-5. MySQL almacena o devuelve la información.
-6. El resultado se comunica nuevamente a la vista.
-
-## 6. Configuración de MySQL Connector/J
-
-Para conectar el proyecto Java con MySQL se necesita el controlador JDBC **MySQL Connector/J**, que permite establecer la comunicación entre la aplicación y el servidor de base de datos.
-
-### 6.1. Descargar el conector
-
-Descarga el controlador desde la página oficial:
-
-https://dev.mysql.com/downloads/connector/j/
-
-Selecciona la distribución compatible con tu entorno. Si descargas un archivo ZIP, descomprímelo y localiza el archivo `.jar`.
-
-### 6.2. Crear la carpeta `lib`
-
-En la carpeta raíz del proyecto `SistemaFinanciero`, crea una carpeta llamada `lib`.
-
-Copia dentro el archivo del conector. La estructura quedará así:
-
-```text
-SistemaFinanciero/
-├── lib/
-│   └── mysql-connector-j-x.x.x.jar
-├── src/
-├── nbproject/
-├── build.xml
-└── README.md
-```
-
-### 6.3. Agregar el `.jar` en NetBeans
-
-1. Abre el proyecto `SistemaFinanciero` en NetBeans.
-2. Ubica la sección **Libraries** en el panel del proyecto.
-3. Haz clic derecho en `Libraries`.
-4. Selecciona **Add JAR/Folder**.
-5. Busca la carpeta `lib` dentro del proyecto.
-6. Selecciona el archivo `mysql-connector-j-x.x.x.jar`.
-7. Pulsa **Open**.
-8. Comprueba que el conector aparezca en `Libraries`.
-
-Es recomendable utilizar el archivo `.jar` ubicado dentro de la carpeta `lib` del proyecto y no una copia guardada en otra ubicación de la computadora.
-
-## 7. Configuración de la conexión
-
-En `persistencia/Conexion.java` se establecerán los parámetros de conexión a MySQL.
-
-Ejemplo de configuración:
+Los parámetros están en `src/sistemaprestamo/persistencia/Conexion.java`:
 
 ```java
-package sistemafinanciero.persistencia;
-
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.SQLException;
-
-public class Conexion {
-
-    private static final String URL =
-            "jdbc:mysql://localhost:3306/sistemafinanciero";
-    private static final String USUARIO = "root";
-    private static final String CONTRASENA = "";
-
-    public static Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(
-                URL,
-                USUARIO,
-                CONTRASENA
-        );
-    }
-}
+private static final String SERVIDOR = "DESKTOP-17KJMAR\\SQL2025";
+private static final String BASE_DATOS = "BDGestionCliente";
 ```
 
-**Importante:** el ejemplo presupone que el servidor MySQL está instalado y ejecutándose, que la base de datos `sistemafinanciero` existe y que las credenciales son correctas. Debes adaptar el usuario, la contraseña, el puerto y el nombre de la base de datos a tu entorno.
+La conexión usa autenticación integrada de Windows (`integratedSecurity=true`) con cifrado y `trustServerCertificate=true`, por lo que **no se almacenan contraseñas** en el código. Ajusta `SERVIDOR` y `BASE_DATOS` a tu entorno.
 
-No publiques contraseñas reales en el repositorio.
+Para verificar la conexión de forma manual, ejecuta `test/sistemaprestamo/persistencia/TestConexion.java`.
 
-## 8. Probar la conexión
+## 7. Compilación y ejecución
 
-Para comprobar que JDBC puede conectarse a MySQL, crea temporalmente una clase de prueba o ejecuta el siguiente método desde una clase Java del proyecto:
+Desde NetBeans: **Clean and Build** (`Shift+F11`) y **Run** (`F6`).
 
-```java
-package sistemafinanciero;
+Desde la línea de comandos, con Ant instalado:
 
-import java.sql.Connection;
-import java.sql.SQLException;
-import sistemafinanciero.persistencia.Conexion;
-
-public class PruebaConexion {
-
-    public static void main(String[] args) {
-        try (Connection conexion = Conexion.getConnection()) {
-            System.out.println(
-                    "Conexión con MySQL establecida correctamente."
-            );
-        } catch (SQLException excepcion) {
-            System.err.println(
-                    "Error al conectar con MySQL: "
-                    + excepcion.getMessage()
-            );
-        }
-    }
-}
+```bash
+ant clean compile test   # compila el código y las pruebas
+ant                      # genera dist/SistemaPrestamoFinancieroG4.jar
 ```
 
-La clase `PruebaConexion.java` es temporal y opcional. Si se crea, debe guardarse en el paquete `sistemafinanciero`. No es necesario incorporarla al sistema definitivo.
+Para ejecutar el JAR generado (desde la carpeta `dist`, que contiene `lib/`):
 
-### Posibles errores
+```bash
+cd dist
+java -jar SistemaPrestamoFinancieroG4.jar
+```
 
-- **No suitable driver:** comprueba que el `.jar` esté agregado correctamente en `Libraries`.
-- **Access denied:** verifica el usuario y la contraseña.
-- **Connection refused:** comprueba que MySQL esté ejecutándose y que el puerto sea correcto.
-- **Unknown database:** verifica que exista la base de datos configurada en la URL.
+## 8. Pruebas unitarias
 
-## 9. Control de versiones con Git
+Las pruebas están en `test/` y usan JUnit 4. Se pueden ejecutar con la acción **Test** de NetBeans o con `ant test`.
 
-El proyecto se administra mediante Git y se aloja en GitHub.
+Suites actuales: `ClienteTest`, `PrestamoTest`, `CronogramaTest` y `UsuarioTest` (171 casos).
 
-Antes de realizar un commit, revisa los archivos modificados:
+> Nota: `PrestamoTest` incluye dos pruebas que documentan un defecto conocido de redondeo (`testDefectoMontoPequenoRedondeaACero` y `testDefectoTeaPequenaRedondeaACero`). Fallan a propósito hasta que se defina la regla de negocio.
+
+## 9. Análisis estático con SonarQube
+
+El proyecto incluye `sonar-project.properties`, por lo que no hace falta pasar parámetros por línea de comandos.
+
+### Requisitos
+
+- Servidor SonarQube accesible en `http://localhost:9000`.
+- `sonar-scanner` instalado y en el `PATH`.
+- Un token de análisis creado en SonarQube (*My Account → Security*).
+
+### Pasos
+
+1. Compilar para generar el bytecode que analiza Sonar:
+
+   ```bash
+   ant clean compile test
+   ```
+
+2. Definir el token como variable de entorno (no lo escribas en el repositorio):
+
+   ```bash
+   set SONAR_TOKEN=tu_token
+   ```
+
+3. Ejecutar el escáner desde la raíz del proyecto:
+
+   ```bash
+   sonar-scanner
+   ```
+
+### Configuración
+
+`sonar-project.properties` define:
+
+- `sonar.sources=src` y `sonar.tests=test`.
+- `sonar.java.binaries=build/classes` y `sonar.java.test.binaries=build/test/classes`.
+- Las dependencias de `lib/` como librerías de análisis.
+- Exclusiones de los archivos `.form` de NetBeans y de `src/sistemaprestamo/img/`.
+
+Si tu versión de SonarQube no reconoce Java 26, descomenta `sonar.java.source` en el archivo y ajusta el valor.
+
+## 10. Control de versiones
 
 ```bash
 git status
-```
-
-Para registrar los cambios:
-
-```bash
 git add .
-git commit -m "Documenta estructura inicial de SistemaFinanciero"
+git commit -m "Descripción del cambio"
 git push
 ```
 
-Si se decide versionar el conector JDBC, debe estar ubicado dentro de `lib/` y no estar excluido por `.gitignore`.
+Reglas del repositorio:
 
-También se debe evitar subir contraseñas, archivos temporales y configuraciones privadas de NetBeans.
+- `build/`, `dist/`, `out/` y `nbproject/private/` están ignorados: son artefactos regenerables.
+- No se versionan contraseñas ni tokens de SonarQube.
+- Los JAR de `lib/` sí se versionan para que el proyecto compile sin descargas adicionales.
 
-## 10. Estado actual del proyecto
+## 11. Estado actual
 
-En esta etapa se define la estructura base que servirá para el desarrollo progresivo de SistemaFinanciero.
+Implementado:
 
-Las siguientes actividades consisten en implementar las entidades, construir las interfaces, desarrollar las reglas de negocio y conectar las operaciones con la base de datos.
+- Inicio de sesión con BCrypt y control de sesión del analista.
+- Gestión de clientes: registrar, actualizar, desactivar y buscar.
+- Registro de préstamos con validación de reglas de negocio (RN-01 a RN-08).
+- Generación y consulta del cronograma de pagos con verificación de consistencia.
 
-La estructura se mantendrá sencilla, con responsabilidades separadas y sin incorporar patrones o capas innecesarias.
+Pendiente:
+
+- Módulos de reportes y configuración (marcados como "en construcción" en el menú).
+- Definición de la política de redondeo para montos y tasas muy pequeñas.

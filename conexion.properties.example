@@ -1,0 +1,6 @@
+# Copia este archivo como "conexion.properties" (en la carpeta del proyecto) y ajusta tus valores.
+# conexion.properties NO se sube a git: cada integrante tiene el suyo.
+# Las variables de entorno PRESTAMO_DB_SERVIDOR y PRESTAMO_DB_BASE_DATOS tienen prioridad sobre este archivo.
+# Nota: en .properties la barra invertida se escribe doble (\\).
+db.servidor=NOMBRE-PC\\SQL2025
+db.baseDatos=BDGestionCliente

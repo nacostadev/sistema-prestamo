@@ -1,15 +1,14 @@
 package sistemaprestamo.controlador;
 
 import java.math.BigDecimal;
+import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import javax.swing.JOptionPane;
-import sistemaprestamo.modelo.MontoInvalidoException;
-import sistemaprestamo.vista.FrmRegistroPrestamo;
-import java.sql.SQLException;
-import java.util.List;
 import sistemaprestamo.modelo.Cliente;
 import sistemaprestamo.modelo.ItemCatalogo;
+import sistemaprestamo.modelo.MontoInvalidoException;
 import sistemaprestamo.modelo.Prestamo;
 import sistemaprestamo.modelo.Sesion;
 import sistemaprestamo.modelo.TipoPrestamo;
@@ -18,6 +17,7 @@ import sistemaprestamo.persistencia.CatalogoDAO;
 import sistemaprestamo.persistencia.ClienteDAO;
 import sistemaprestamo.persistencia.PrestamoDAO;
 import sistemaprestamo.persistencia.UsuarioDAO;
+import sistemaprestamo.vista.FrmRegistroPrestamo;
 
 /**
  * Coordina el registro de préstamos financieros (HU-02). Las reglas de negocio están en la
@@ -28,28 +28,33 @@ import sistemaprestamo.persistencia.UsuarioDAO;
  */
 public class PrestamoController {
 
-    private FrmRegistroPrestamo vista;
-    private List<TipoPrestamo> tiposPrestamo = new ArrayList<>();
-
-    public PrestamoController(FrmRegistroPrestamo vista) {
-        this();
-        this.vista = vista;
-    }
-
     private final PrestamoDAO prestamoDAO;
     private final ClienteDAO clienteDAO;
     private final CatalogoDAO catalogoDAO;
     private final UsuarioDAO usuarioDAO;
+    private final FrmRegistroPrestamo vista;
+    private List<TipoPrestamo> tiposPrestamo = new ArrayList<>();
 
     public PrestamoController() {
-        this(new PrestamoDAO(), new ClienteDAO(), new CatalogoDAO());
+        this(null, new PrestamoDAO(), new ClienteDAO(), new CatalogoDAO(), new UsuarioDAO());
+    }
+
+    public PrestamoController(FrmRegistroPrestamo vista) {
+        this(vista, new PrestamoDAO(), new ClienteDAO(), new CatalogoDAO(), new UsuarioDAO());
     }
 
     public PrestamoController(PrestamoDAO prestamoDAO, ClienteDAO clienteDAO, CatalogoDAO catalogoDAO) {
+        this(null, prestamoDAO, clienteDAO, catalogoDAO, new UsuarioDAO());
+    }
+
+    private PrestamoController(FrmRegistroPrestamo vista, PrestamoDAO prestamoDAO,
+                               ClienteDAO clienteDAO, CatalogoDAO catalogoDAO,
+                               UsuarioDAO usuarioDAO) {
+        this.vista = vista;
         this.prestamoDAO = prestamoDAO;
         this.clienteDAO = clienteDAO;
         this.catalogoDAO = catalogoDAO;
-        this.usuarioDAO = new UsuarioDAO();
+        this.usuarioDAO = usuarioDAO;
     }
 
     // ---- Datos del formulario (CA-01) ----
@@ -127,6 +132,7 @@ public class PrestamoController {
 
         return prestamoDAO.registrar(prestamo);                                   // CA-02
     }
+
     /** HU-02 CA-01 / HU-03 CA-01: muestra el formulario con los datos de la base de datos. */
     public void iniciar() {
         try {

@@ -1,7 +1,7 @@
 package sistemaprestamo.modelo;
 
+import java.util.Objects;
 import java.util.function.BiPredicate;
-
 
 public class Usuario {
 
@@ -90,7 +90,7 @@ public class Usuario {
             throw new IllegalArgumentException("Ingrese su usuario y contraseña.");
         }
         if (usuarioRegistrado == null
-                || !usuarioRegistrado.getNombre().equals(nombreIngresado.trim())
+                || !Objects.equals(usuarioRegistrado.getNombre(), nombreIngresado.trim())
                 || !verificadorClave.test(claveIngresada, usuarioRegistrado.getContraseniaHash())) {
             throw new IllegalArgumentException(MENSAJE_CREDENCIALES_INVALIDAS);
         }

@@ -9,9 +9,9 @@ import java.sql.Types;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import sistemaprestamo.modelo.Cliente;
-
 
 public class ClienteDAO {
 
@@ -112,7 +112,7 @@ public class ClienteDAO {
     public List<Cliente> buscarPorDocumento(String numeroDocumento) throws SQLException {
         List<Cliente> exactos = new ArrayList<>();
         for (Cliente cliente : consultar(null, numeroDocumento)) {
-            if (cliente.getNumeroDocumento().equals(numeroDocumento)) {
+            if (Objects.equals(cliente.getNumeroDocumento(), numeroDocumento)) {
                 exactos.add(cliente);
             }
         }
@@ -133,7 +133,6 @@ public class ClienteDAO {
         }
         return estados;
     }
-
 
     private SQLException traducirDocumentoDuplicado(SQLException excepcion) {
         if (excepcion.getErrorCode() == ERROR_VALOR_DUPLICADO) {
@@ -158,7 +157,6 @@ public class ClienteDAO {
         }
         return clientes;
     }
-
 
     private void asignarDatos(CallableStatement sentencia, Cliente cliente, int inicio)
             throws SQLException {

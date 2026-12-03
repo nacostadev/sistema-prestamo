@@ -48,21 +48,11 @@ public class CronogramaDAO {
             + "d.DetalleCuota, "
             + "d.DetalleSaldoPendiente "
             + "FROM Cronograma.Cronogramas AS c "
-            + "INNER JOIN Cronograma.DetalleCronograma AS d "
-            + "ON d.CronogramasCodigo = c.CronogramasCodigo "
-            + "WHERE c.PrestamosCodigo = ? "
-            + "ORDER BY d.DetalleNumeroCuota";
+            + "INNER JOIN Cronograma.DetalleCronograma AS d ON d.CronogramasCodigo = c.CronogramasCodigo "
+            + "WHERE c.PrestamosCodigo = ? ORDER BY d.DetalleNumeroCuota";
 
-    /**
-     * Guarda un cronograma completo mediante una transacción.
-     * CP02, CP09 y CP10.
-     */
-    public String guardar(Cronograma cronograma)
-            throws SQLException {
-
-        // Validar que el cronograma exista.
+    public String guardar(Cronograma cronograma) throws SQLException {
         if (cronograma == null) {
-
             throw new CronogramaInconsistenteException(
                     "El cronograma no está definido. "
                     + "No se guardó el cronograma.");
@@ -106,18 +96,7 @@ public class CronogramaDAO {
                 return codigoCronograma;
 
             } catch (SQLException | RuntimeException excepcion) {
-
-                // CP09: revertir cambios ante cualquier error.
-                try {
-
-                    conexion.rollback();
-
-                } catch (SQLException errorRollback) {
-
-                    // Conservar el error original.
-                    excepcion.addSuppressed(errorRollback);
-                }
-
+                revertir(conexion, excepcion);
                 throw excepcion;
             }
 
@@ -137,13 +116,15 @@ public class CronogramaDAO {
         }
     }
 
-    /**
-     * Recupera el cronograma asociado a un préstamo.
-     * CP03: visualizar cronograma generado.
-     */
-    public Cronograma buscarPorPrestamo(Prestamo prestamo)
-            throws SQLException {
+    private void revertir(Connection conexion, Exception excepcion) {
+        try {
+            conexion.rollback();
+        } catch (SQLException errorRollback) {
+            excepcion.addSuppressed(errorRollback);
+        }
+    }
 
+    public Cronograma buscarPorPrestamo(Prestamo prestamo) throws SQLException {
         String codigoCronograma = null;
 
         List<DetalleCronograma> cuotas = new ArrayList<>();

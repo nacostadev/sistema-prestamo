@@ -17,7 +17,9 @@ public class Prestamo {
             new MathContext(30, RoundingMode.HALF_UP);
 
     private static final int ESCALA_MONEDA = 2;
-
+    private static final BigDecimal PLAZO_MINIMO_ENTERO = BigDecimal.valueOf(Integer.MIN_VALUE);
+    private static final BigDecimal PLAZO_MAXIMO_ENTERO = BigDecimal.valueOf(Integer.MAX_VALUE);
+    /** RN-08 (propuesta): días que se permite programar un desembolso nuevo. */
     public static final int MAX_DIAS_PROGRAMACION_DESEMBOLSO = 30;
 
     public static final String MENSAJE_PLAZO_ENTERO =
@@ -121,22 +123,13 @@ public class Prestamo {
         this.plazo = plazo;
     }
 
-    /**
-     * Verifica que el plazo exista y sea entero,
-     * evitando el truncamiento de valores decimales.
-     */
+    /** true si el plazo existe, no tiene parte decimal y cabe en un entero. */
     public boolean tienePlazoEntero() {
-
-        if (plazo == null) {
+        if (plazo == null || plazo.stripTrailingZeros().scale() > 0) {
             return false;
         }
-
-        try {
-            plazo.intValueExact();
-            return true;
-        } catch (ArithmeticException excepcion) {
-            return false;
-        }
+        return plazo.compareTo(PLAZO_MINIMO_ENTERO) >= 0
+                && plazo.compareTo(PLAZO_MAXIMO_ENTERO) <= 0;
     }
 
     public BigDecimal getTea() {
@@ -229,14 +222,46 @@ public class Prestamo {
 
     @Override
     public String toString() {
-        return codigo + " - " + clienteNombre
-                + " (" + estadoNombre + ")";
+        return codigo + " - " + clienteNombre + " (" + estadoNombre + ")";
     }
 
-    // VALIDACIONES DEL REGISTRO DE PRÉSTAMOS
-
     public void validar() {
+        exigirCamposObligatorios();
 
+        // RN-08: evitar registrar desembolsos con fechas pasadas o demasiado futuras.
+        validarFechaDesembolso();
+
+        if (!tienePlazoEntero()) {
+            throw new IllegalArgumentException(MENSAJE_PLAZO_ENTERO);
+        }
+
+        // RN-02: normalizar antes de validar, para que un importe positivo que redondea
+        // a cero (por ejemplo 0.001 con 2 decimales) no se acepte como válido.
+        normalizarImportes();
+        exigirImportesPositivos();
+
+        validarLongitud(observaciones, "observaciones");
+        validarLongitud(descripcionDestino, "descripción del destino del crédito");
+    }
+
+    /** Redondea el monto a 2 decimales y la TEA a 4, según la política del producto. */
+    private void normalizarImportes() {
+        montoSolicitado = montoSolicitado.setScale(2, RoundingMode.HALF_UP);
+        tea = tea.setScale(4, RoundingMode.HALF_UP);
+    }
+
+    /** Tras el redondeo, un importe positivo no puede haber quedado en cero. */
+    private void exigirImportesPositivos() {
+        if (montoSolicitado.signum() <= 0) {
+            throw new IllegalArgumentException("El monto solicitado debe ser mayor que cero.");
+        }
+        if (tea.signum() <= 0) {
+            throw new IllegalArgumentException("La TEA debe ser mayor que cero.");
+        }
+    }
+
+    /** Acumula los campos obligatorios que faltan y lanza una sola excepción con el detalle. */
+    private void exigirCamposObligatorios() {
         List<String> faltantes = new ArrayList<>();
 
         agregarSiVacio(faltantes, clienteCodigo, "cliente");
@@ -267,33 +292,6 @@ public class Prestamo {
                     "Complete los campos obligatorios: "
                     + String.join(", ", faltantes) + ".");
         }
-
-        validarFechaDesembolso();
-
-        if (!tienePlazoEntero()) {
-            throw new IllegalArgumentException(MENSAJE_PLAZO_ENTERO);
-        }
-
-        if (montoSolicitado.signum() <= 0) {
-            throw new IllegalArgumentException(
-                    "El monto solicitado debe ser mayor que cero.");
-        }
-
-        if (tea.signum() <= 0) {
-            throw new IllegalArgumentException(
-                    "La TEA debe ser mayor que cero.");
-        }
-
-        validarLongitud(observaciones, "observaciones");
-
-        validarLongitud(
-                descripcionDestino,
-                "descripción del destino del crédito");
-
-        montoSolicitado = montoSolicitado.setScale(
-                2, RoundingMode.HALF_UP);
-
-        tea = tea.setScale(4, RoundingMode.HALF_UP);
     }
 
     public void validarFechaDesembolso() {
@@ -608,12 +606,7 @@ public class Prestamo {
      * Calcula el interés mensual sobre el saldo anterior.
      */
     public BigDecimal calcularInteres(BigDecimal saldoAnterior) {
-
-        return saldoAnterior
-                .multiply(calcularTem(), PRECISION)
-                .setScale(
-                        ESCALA_MONEDA,
-                        RoundingMode.HALF_UP);
+        return saldoAnterior.multiply(calcularTem(), PRECISION).setScale(ESCALA_MONEDA, RoundingMode.HALF_UP);
     }
 
     /**
