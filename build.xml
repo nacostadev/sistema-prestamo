@@ -70,4 +70,27 @@
     nbproject/build-impl.xml file. 
 
     -->
+    <target name="test-coverage" depends="compile-test">
+    <mkdir dir="${basedir}/build/jacoco"/>
+    <junit fork="true" forkmode="once" haltonfailure="false" printsummary="true">
+        <jvmarg value="-javaagent:${basedir}/lib/jacocoagent.jar=destfile=${basedir}/build/jacoco/jacoco.exec"/>
+        <classpath>
+            <pathelement path="${run.test.classpath}"/>
+        </classpath>
+        <formatter type="xml"/>
+        <batchtest todir="${basedir}/build/jacoco">
+            <fileset dir="${basedir}/test" includes="**/*Test.java"/>
+        </batchtest>
+    </junit>
+    <java jar="${basedir}/lib/jacococli.jar" fork="true" failonerror="true">
+        <arg value="report"/>
+        <arg value="${basedir}/build/jacoco/jacoco.exec"/>
+        <arg value="--classfiles"/>
+        <arg value="${basedir}/build/classes"/>
+        <arg value="--sourcefiles"/>
+        <arg value="${basedir}/src"/>
+        <arg value="--xml"/>
+        <arg value="${basedir}/build/jacoco/jacoco.xml"/>
+    </java>
+</target>
 </project>
