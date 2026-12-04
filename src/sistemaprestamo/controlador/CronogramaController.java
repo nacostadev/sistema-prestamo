@@ -16,6 +16,13 @@ import sistemaprestamo.vista.FrmCronogramaPagos;
 
 public class CronogramaController
 {
+  static final String MENSAJE_SIN_CONEXION = "No fue posible generar el cronograma de pagos. "
+      + "Detalle: problemas de conexión con la base de datos. "
+      + "Verifique la conexión e intente nuevamente.";
+
+  /** Clase de SQLState que el estándar SQL reserva para los errores de conexión. */
+  private static final String CLASE_ERROR_CONEXION = "08";
+
   private final FrmCronogramaPagos vista;
   private final PrestamoDAO prestamoDAO;
   private final CronogramaDAO cronogramaDAO;
@@ -137,6 +144,11 @@ public class CronogramaController
     }
     catch (ArithmeticException | IllegalStateException | SQLException excepcion)
     {
+      if (esFallaDeConexion(excepcion))
+      {
+        vista.mostrarMensaje(MENSAJE_SIN_CONEXION, "Advertencia", JOptionPane.WARNING_MESSAGE);
+        return;
+      }
       vista.mostrarMensaje("No fue posible generar el cronograma de pagos. Detalle: "
           + excepcion.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
     }
@@ -146,6 +158,23 @@ public class CronogramaController
           + "No se guardó el cronograma. Detalle: " + excepcion.getMessage(),
           "Error", JOptionPane.ERROR_MESSAGE);
     }
+  }
+
+  /**
+   * Indica si la excepción, o alguna de sus causas, es un error de conexión con la base de datos
+   * (por ejemplo, el servidor no responde porque se perdió la red).
+   */
+  static boolean esFallaDeConexion(Throwable excepcion)
+  {
+    for (Throwable actual = excepcion; actual != null; actual = actual.getCause())
+    {
+      if (actual instanceof SQLException sql && sql.getSQLState() != null
+          && sql.getSQLState().startsWith(CLASE_ERROR_CONEXION))
+      {
+        return true;
+      }
+    }
+    return false;
   }
 
   private void validarAnalista() throws SQLException
