@@ -12,7 +12,7 @@ import sistemaprestamo.modelo.ValidadorPrestamo;
 import sistemaprestamo.persistencia.CronogramaDAO;
 import sistemaprestamo.persistencia.PrestamoDAO;
 import sistemaprestamo.persistencia.UsuarioDAO;
-import sistemaprestamo.vista.FrmCronogramaPagos;
+import sistemaprestamo.vista.PantallaCronograma;
 
 public class CronogramaController
 {
@@ -23,17 +23,17 @@ public class CronogramaController
   /** Clase de SQLState que el estándar SQL reserva para los errores de conexión. */
   private static final String CLASE_ERROR_CONEXION = "08";
 
-  private final FrmCronogramaPagos vista;
+  private final PantallaCronograma vista;
   private final PrestamoDAO prestamoDAO;
   private final CronogramaDAO cronogramaDAO;
   private final UsuarioDAO usuarioDAO;
 
-  public CronogramaController(FrmCronogramaPagos vista)
+  public CronogramaController(PantallaCronograma vista)
   {
     this(vista, new PrestamoDAO(), new CronogramaDAO(), new UsuarioDAO());
   }
 
-  public CronogramaController(FrmCronogramaPagos vista, PrestamoDAO prestamoDAO,
+  public CronogramaController(PantallaCronograma vista, PrestamoDAO prestamoDAO,
                 CronogramaDAO cronogramaDAO, UsuarioDAO usuarioDAO)
   {
     this.vista = vista;

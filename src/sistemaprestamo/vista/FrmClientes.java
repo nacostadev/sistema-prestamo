@@ -1,63 +1,24 @@
 package sistemaprestamo.vista;
 
-import java.awt.GraphicsEnvironment;
-import java.awt.Rectangle;
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
-import javax.swing.JComboBox;
-import javax.swing.JOptionPane;
-import javax.swing.ListSelectionModel;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
-import javax.swing.table.DefaultTableModel;
 import sistemaprestamo.controlador.ClienteController;
-import sistemaprestamo.modelo.Cliente;
-import sistemaprestamo.modelo.ItemCatalogo;
 
 /**
- *
- * @author ACER
+ * Formulario de gestión de clientes. El diseño se edita en FrmClientes.form; lo que se lee y se
+ * muestra, y la conexión de los botones con el controlador, está en {@link PantallaClientes}.
  */
 public class FrmClientes extends javax.swing.JFrame
 {
 
-  private ClienteController controlador;
-  private List<Cliente> clientesMostrados = new ArrayList<>();
-  private DefaultTableModel modeloTabla;
-
   public FrmClientes()
   {
     initComponents();
-    modeloTabla = (DefaultTableModel) tblClientes.getModel();
-    modeloTabla.setRowCount(0);
-    tblClientes.setDefaultEditor(Object.class, null);
-    tblClientes.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-    txtCodigo.setEditable(false);
-    cboEstado.setEnabled(false);
-    txtBusqueda.addActionListener(e -> controlador.listar());
-    controlador = new ClienteController(this);
-    // Al limpiar completamente el buscador se restaura la lista general.
-    txtBusqueda.getDocument().addDocumentListener(new DocumentListener()
-    {
-      @Override public void insertUpdate(DocumentEvent e) { revisarBusqueda(); }
-      @Override public void removeUpdate(DocumentEvent e) { revisarBusqueda(); }
-      @Override public void changedUpdate(DocumentEvent e) { revisarBusqueda(); }
-      private void revisarBusqueda()
-      {
-        if (txtBusqueda.getText().trim().isEmpty())
-        {
-          javax.swing.SwingUtilities.invokeLater(() -> controlador.listar());
-        }
-      }
-    });
+    var pantalla = new PantallaClientes(this);
+    var controlador = new ClienteController(pantalla);
+    pantalla.conectar(controlador);
     ajustarFormulario();
     controlador.iniciar();
-
   }
+
   private void ajustarFormulario()
   {
     panelPrincipal.setPreferredSize(new java.awt.Dimension(1000, 850));
@@ -82,10 +43,6 @@ public class FrmClientes extends javax.swing.JFrame
 
     revalidate();
     repaint();
-  }
-  public void setControlador(ClienteController controlador)
-  {
-    this.controlador = controlador;
   }
 
   /**
@@ -202,7 +159,6 @@ public class FrmClientes extends javax.swing.JFrame
         lblObservaciones.setText("Observaciones");
 
         cboEstadoCivil.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "<<Seleccionar>>", "Soltero(a)", "Casado(a)", "Divorciado(a)", "Viudo(a)", "Conviviente" }));
-        cboEstadoCivil.addActionListener(this::cboEstadoCivilActionPerformed);
 
         lblCodigo.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         lblCodigo.setText("Código");
@@ -226,18 +182,15 @@ public class FrmClientes extends javax.swing.JFrame
         btnGuardar.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btnGuardar.setForeground(new java.awt.Color(255, 255, 255));
         btnGuardar.setText("Guardar");
-        btnGuardar.addActionListener(this::btnGuardarActionPerformed);
 
         btnLimpiar.setForeground(new java.awt.Color(13, 71, 161));
         btnLimpiar.setText("Limpiar");
         btnLimpiar.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(13, 71, 161)));
-        btnLimpiar.addActionListener(this::btnLimpiarActionPerformed);
 
         btnNuevo.setBackground(new java.awt.Color(13, 71, 161));
         btnNuevo.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btnNuevo.setForeground(new java.awt.Color(255, 255, 255));
         btnNuevo.setText("Nuevo");
-        btnNuevo.addActionListener(this::btnNuevoActionPerformed);
 
         lblTelefono.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         lblTelefono.setText("Teléfono");
@@ -504,18 +457,15 @@ public class FrmClientes extends javax.swing.JFrame
         btnDesactivar.setForeground(new java.awt.Color(255, 255, 255));
         btnDesactivar.setText("Desactivar");
         btnDesactivar.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(13, 71, 161)));
-        btnDesactivar.addActionListener(this::btnDesactivarActionPerformed);
 
         btnBuscar.setBackground(new java.awt.Color(13, 71, 161));
         btnBuscar.setForeground(new java.awt.Color(255, 255, 255));
         btnBuscar.setText("Buscar");
         btnBuscar.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(13, 71, 161)));
-        btnBuscar.addActionListener(this::btnBuscarActionPerformed);
 
         btnEditar.setForeground(new java.awt.Color(13, 71, 161));
         btnEditar.setText("Editar");
         btnEditar.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(13, 71, 161)));
-        btnEditar.addActionListener(this::btnEditarActionPerformed);
 
         javax.swing.GroupLayout panelListadoLayout = new javax.swing.GroupLayout(panelListado);
         panelListado.setLayout(panelListadoLayout);
@@ -603,273 +553,57 @@ public class FrmClientes extends javax.swing.JFrame
         pack();
     }// </editor-fold>//GEN-END:initComponents
 
-    private void btnNuevoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnNuevoActionPerformed
-      limpiarFormulario();
-    }//GEN-LAST:event_btnNuevoActionPerformed
-
-    private void btnLimpiarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimpiarActionPerformed
-      limpiarFormulario();
-    }//GEN-LAST:event_btnLimpiarActionPerformed
-
-    private void btnBuscarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBuscarActionPerformed
-      controlador.listar();
-    }//GEN-LAST:event_btnBuscarActionPerformed
-
-    private void btnEditarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEditarActionPerformed
-      cargarClienteSeleccionado();
-    }//GEN-LAST:event_btnEditarActionPerformed
-
-    private void btnDesactivarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDesactivarActionPerformed
-      cargarClienteSeleccionadoParaDesactivar();
-    }//GEN-LAST:event_btnDesactivarActionPerformed
-
-    private void btnGuardarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnGuardarActionPerformed
-      if (obtenerCodigoFormulario().isEmpty())
-      {
-        controlador.registrar();
-      }
-      else
-      {
-        controlador.actualizar();
-      }
-    }//GEN-LAST:event_btnGuardarActionPerformed
-
-    private void cboEstadoCivilActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cboEstadoCivilActionPerformed
-
-    }//GEN-LAST:event_cboEstadoCivilActionPerformed
-
-  public Cliente obtenerClienteFormulario()
-  {
-    Cliente cliente = new Cliente();
-    cliente.setCodigo(obtenerCodigoFormulario());
-    cliente.setTipoDocumentoCodigo(codigoSeleccionado(cboTipoDocumento, Cliente.TIPOS_DOCUMENTO));
-    cliente.setNumeroDocumento(txtNumeroDocumento.getText());
-    cliente.setApellidos(txtApellidos.getText());
-    cliente.setNombres(txtNombres.getText());
-    cliente.setFechaNacimiento(leerFecha(dcFechaNacimiento.getDate()));
-    cliente.setEstadoCivilCodigo(codigoSeleccionado(cboEstadoCivil, Cliente.ESTADOS_CIVILES));
-    cliente.setDireccion(txtDireccion.getText());
-    cliente.setTelefono(txtTelefono.getText());
-    cliente.setCorreo(txtCorreo.getText());
-    cliente.setCondicionLaboral(txtCondicionLaboral.getText());
-    cliente.setNivelIngresos(leerMonto(txtNivelIngresos.getText()));
-    cliente.setNombreConyuge(txtConyuge.getText());
-    cliente.setReferenciasPersonales(txtReferencias.getText());
-    cliente.setObservaciones(txtObservaciones.getText());
-    return cliente;
-  }
-
-  public String obtenerCodigoFormulario()
-  {
-    return txtCodigo.getText().trim();
-  }
-
-  public String obtenerNombreCompletoFormulario()
-  {
-    return (txtNombres.getText().trim() + " " + txtApellidos.getText().trim()).trim();
-  }
-
-  public String obtenerBusqueda()
-  {
-    return txtBusqueda.getText().trim();
-  }
-
-  public void mostrarClientes(List<Cliente> clientes)
-  {
-    clientesMostrados = new ArrayList<>(clientes);
-    modeloTabla.setRowCount(0);
-    for (Cliente cliente : clientesMostrados)
-    {
-      modeloTabla.addRow(new Object[]
-      {
-        cliente.getCodigo(),
-            cliente.getTipoDocumentoNombre() + " " + cliente.getNumeroDocumento(),
-            cliente.getApellidos(),
-            cliente.getNombres(),
-            cliente.getTelefono(),
-            cliente.getCorreo(),
-            cliente.getCondicionLaboral(),
-            cliente.estaActivo() ? "Activo" : "Inactivo"
-      });
-    }
-  }
-
-  public void limpiarFormulario()
-  {
-    txtCodigo.setText("");
-    cboTipoDocumento.setSelectedIndex(0);
-    txtNumeroDocumento.setText("");
-    txtApellidos.setText("");
-    txtNombres.setText("");
-    dcFechaNacimiento.setDate(null);
-    cboEstadoCivil.setSelectedIndex(0);
-    txtDireccion.setText("");
-    txtTelefono.setText("");
-    txtCorreo.setText("");
-    txtCondicionLaboral.setText("");
-    txtNivelIngresos.setText("");
-    cboEstado.setSelectedIndex(0);
-    txtConyuge.setText("");
-    txtReferencias.setText("");
-    txtObservaciones.setText("");
-    tblClientes.clearSelection();
-    txtNumeroDocumento.requestFocusInWindow();
-  }
-
-  public void mostrarMensaje(String mensaje, String titulo, int tipo)
-  {
-    JOptionPane.showMessageDialog(this, mensaje, titulo, tipo);
-  }
-
-  /** Pregunta Sí/No al usuario y devuelve true si responde Sí. */
-  public boolean confirmar(String mensaje, String titulo)
-  {
-    return JOptionPane.showConfirmDialog(this, mensaje, titulo, JOptionPane.YES_NO_OPTION,
-        JOptionPane.QUESTION_MESSAGE) == JOptionPane.YES_OPTION;
-  }
-
-  // ---------------------------------------------------------------------
-  // Apoyo interno
-  // ---------------------------------------------------------------------
-
-  private void cargarClienteSeleccionado()
-  {
-    int fila = tblClientes.getSelectedRow();
-    if (fila >= 0) fila = tblClientes.convertRowIndexToModel(fila);
-    if (fila < 0 || fila >= clientesMostrados.size())
-    {
-      mostrarMensaje("Seleccione un cliente de la lista para editarlo.", "Editar cliente",
-          JOptionPane.WARNING_MESSAGE);
-      return;
-    }
-    Cliente cliente = clientesMostrados.get(fila);
-    txtCodigo.setText(cliente.getCodigo());
-    cboTipoDocumento.setSelectedIndex(posicionDe(Cliente.TIPOS_DOCUMENTO, cliente.getTipoDocumentoCodigo()));
-    txtNumeroDocumento.setText(cliente.getNumeroDocumento());
-    txtApellidos.setText(cliente.getApellidos());
-    txtNombres.setText(cliente.getNombres());
-    dcFechaNacimiento.setDate(Date.from(
-        cliente.getFechaNacimiento().atStartOfDay(ZoneId.systemDefault()).toInstant()));
-    cboEstadoCivil.setSelectedIndex(posicionDe(Cliente.ESTADOS_CIVILES, cliente.getEstadoCivilCodigo()));
-    txtDireccion.setText(cliente.getDireccion());
-    txtTelefono.setText(cliente.getTelefono());
-    txtCorreo.setText(cliente.getCorreo());
-    txtCondicionLaboral.setText(cliente.getCondicionLaboral());
-    txtNivelIngresos.setText(cliente.getNivelIngresos().toPlainString());
-    cboEstado.setSelectedIndex(cliente.estaActivo() ? 1 : 2);
-    txtConyuge.setText(cliente.getNombreConyuge() == null ? "" : cliente.getNombreConyuge());
-    txtReferencias.setText(cliente.getReferenciasPersonales() == null ? "" : cliente.getReferenciasPersonales());
-    txtObservaciones.setText(cliente.getObservaciones() == null ? "" : cliente.getObservaciones());
-  }
-
-  /** Código de la opción elegida, o null si está en "&lt;&lt;Seleccionar&gt;&gt;" (posición 0). */
-  private String codigoSeleccionado(JComboBox<String> combo, List<ItemCatalogo> opciones)
-  {
-    int posicion = combo.getSelectedIndex();
-    return posicion <= 0 ? null : opciones.get(posicion - 1).getCodigo();
-  }
-
-  /** Posición del combo (contando "&lt;&lt;Seleccionar&gt;&gt;") de la opción con ese código. */
-  private int posicionDe(List<ItemCatalogo> opciones, String codigo)
-  {
-    for (int i = 0; i < opciones.size(); i++)
-    {
-      if (opciones.get(i).getCodigo().equals(codigo))
-      {
-        return i + 1;
-      }
-    }
-    return 0;
-  }
-
-  private LocalDate leerFecha(Date fecha)
-  {
-    return fecha == null ? null : fecha.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
-  }
-
-  private BigDecimal leerMonto(String texto)
-  {
-    if (texto.trim().isEmpty())
-    {
-      return null;
-    }
-    try
-    {
-      return new BigDecimal(texto.trim());
-    }
-    catch (NumberFormatException excepcion)
-    {
-      throw new IllegalArgumentException("El nivel de ingresos debe ser un número válido.");
-    }
-  }
-
-  private void cargarClienteSeleccionadoParaDesactivar()
-  {
-    if (tblClientes.getSelectedRow() < 0)
-    {
-      mostrarMensaje("Seleccione un cliente de la lista antes de desactivarlo.",
-          "Desactivación", JOptionPane.WARNING_MESSAGE);
-      return;
-    }
-    // No cargar los datos en el formulario de edición al desactivar.
-    int fila = tblClientes.convertRowIndexToModel(tblClientes.getSelectedRow());
-    if (fila >= 0 && fila < clientesMostrados.size())
-    {
-      controlador.desactivar(clientesMostrados.get(fila));
-    }
-  }
-
     // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JButton btnBuscar;
-    private javax.swing.JButton btnDesactivar;
-    private javax.swing.JButton btnEditar;
-    private javax.swing.JButton btnGuardar;
-    private javax.swing.JButton btnLimpiar;
-    private javax.swing.JButton btnNuevo;
-    private javax.swing.JComboBox<String> cboEstado;
-    private javax.swing.JComboBox<String> cboEstadoCivil;
-    private javax.swing.JComboBox<String> cboTipoDocumento;
-    private com.toedter.calendar.JDateChooser dcFechaNacimiento;
-    private javax.swing.JLabel lblFechaNacimiento;
-    private javax.swing.JLabel lblIconoListado;
-    private javax.swing.JLabel lblListado;
-    private javax.swing.JLabel lblTelefono;
-    private javax.swing.JLabel lblSubtitulo;
-    private javax.swing.JLabel lblTipoDocumento;
-    private javax.swing.JLabel lblEstadoCivil;
-    private javax.swing.JLabel lblEstadoCliente;
-    private javax.swing.JLabel lblTitulo;
-    private javax.swing.JLabel lblIngresosMensuales;
-    private javax.swing.JLabel lblConyuge;
-    private javax.swing.JLabel lblCondicionLaboral;
-    private javax.swing.JLabel lblReferencias;
-    private javax.swing.JLabel lblObservaciones;
-    private javax.swing.JLabel lblCodigo;
-    private javax.swing.JLabel lblNombres;
-    private javax.swing.JLabel lblDireccion;
-    private javax.swing.JLabel lblNumeroDocumento;
-    private javax.swing.JLabel lblApellidos;
-    private javax.swing.JLabel lblCorreo;
-    private javax.swing.JPanel panelPrincipal;
-    private javax.swing.JPanel panelListado;
-    private javax.swing.JPanel panelIconoListado;
-    private javax.swing.JPanel panelFormulario;
-    private javax.swing.JScrollPane scrollClientes;
-    private javax.swing.JScrollPane scrollObservaciones;
-    private javax.swing.JPanel panelHeader;
-    private javax.swing.JTable tblClientes;
-    private javax.swing.JTextField txtApellidos;
-    private javax.swing.JTextField txtBusqueda;
-    private javax.swing.JTextField txtCodigo;
-    private javax.swing.JTextField txtCondicionLaboral;
-    private javax.swing.JTextField txtConyuge;
-    private javax.swing.JTextField txtCorreo;
-    private javax.swing.JTextField txtDireccion;
-    private javax.swing.JTextField txtNivelIngresos;
-    private javax.swing.JTextField txtNombres;
-    private javax.swing.JTextField txtNumeroDocumento;
-    private javax.swing.JTextArea txtObservaciones;
-    private javax.swing.JTextField txtReferencias;
-    private javax.swing.JTextField txtTelefono;
+    javax.swing.JButton btnBuscar;
+    javax.swing.JButton btnDesactivar;
+    javax.swing.JButton btnEditar;
+    javax.swing.JButton btnGuardar;
+    javax.swing.JButton btnLimpiar;
+    javax.swing.JButton btnNuevo;
+    javax.swing.JComboBox<String> cboEstado;
+    javax.swing.JComboBox<String> cboEstadoCivil;
+    javax.swing.JComboBox<String> cboTipoDocumento;
+    com.toedter.calendar.JDateChooser dcFechaNacimiento;
+    javax.swing.JLabel lblFechaNacimiento;
+    javax.swing.JLabel lblIconoListado;
+    javax.swing.JLabel lblListado;
+    javax.swing.JLabel lblTelefono;
+    javax.swing.JLabel lblSubtitulo;
+    javax.swing.JLabel lblTipoDocumento;
+    javax.swing.JLabel lblEstadoCivil;
+    javax.swing.JLabel lblEstadoCliente;
+    javax.swing.JLabel lblTitulo;
+    javax.swing.JLabel lblIngresosMensuales;
+    javax.swing.JLabel lblConyuge;
+    javax.swing.JLabel lblCondicionLaboral;
+    javax.swing.JLabel lblReferencias;
+    javax.swing.JLabel lblObservaciones;
+    javax.swing.JLabel lblCodigo;
+    javax.swing.JLabel lblNombres;
+    javax.swing.JLabel lblDireccion;
+    javax.swing.JLabel lblNumeroDocumento;
+    javax.swing.JLabel lblApellidos;
+    javax.swing.JLabel lblCorreo;
+    javax.swing.JPanel panelPrincipal;
+    javax.swing.JPanel panelListado;
+    javax.swing.JPanel panelIconoListado;
+    javax.swing.JPanel panelFormulario;
+    javax.swing.JScrollPane scrollClientes;
+    javax.swing.JScrollPane scrollObservaciones;
+    javax.swing.JPanel panelHeader;
+    javax.swing.JTable tblClientes;
+    javax.swing.JTextField txtApellidos;
+    javax.swing.JTextField txtBusqueda;
+    javax.swing.JTextField txtCodigo;
+    javax.swing.JTextField txtCondicionLaboral;
+    javax.swing.JTextField txtConyuge;
+    javax.swing.JTextField txtCorreo;
+    javax.swing.JTextField txtDireccion;
+    javax.swing.JTextField txtNivelIngresos;
+    javax.swing.JTextField txtNombres;
+    javax.swing.JTextField txtNumeroDocumento;
+    javax.swing.JTextArea txtObservaciones;
+    javax.swing.JTextField txtReferencias;
+    javax.swing.JTextField txtTelefono;
     // End of variables declaration//GEN-END:variables
 }

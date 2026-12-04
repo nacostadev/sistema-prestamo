@@ -6,21 +6,22 @@ import javax.swing.JOptionPane;
 import sistemaprestamo.modelo.Cliente;
 import sistemaprestamo.modelo.Sesion;
 import sistemaprestamo.modelo.Usuario;
+import sistemaprestamo.modelo.ValidadorCliente;
 import sistemaprestamo.persistencia.ClienteDAO;
-import sistemaprestamo.vista.FrmClientes;
+import sistemaprestamo.vista.PantallaClientes;
 
 public class ClienteController
 {
 
-  private final FrmClientes vista;
+  private final PantallaClientes vista;
   private final ClienteDAO clienteDAO;
 
-  public ClienteController(FrmClientes vista)
+  public ClienteController(PantallaClientes vista)
   {
     this(vista, new ClienteDAO());
   }
 
-  public ClienteController(FrmClientes vista, ClienteDAO clienteDAO)
+  public ClienteController(PantallaClientes vista, ClienteDAO clienteDAO)
   {
     this.vista = vista;
     this.clienteDAO = clienteDAO;
@@ -37,8 +38,8 @@ public class ClienteController
     {
       Usuario.validarSesionIniciada(Sesion.getUsuario());
       Cliente cliente = vista.obtenerClienteFormulario();
-      cliente.validar();
-      cliente.validarDocumentoUnico(clienteDAO.buscarPorDocumento(cliente.getNumeroDocumento()));
+      ValidadorCliente.validar(cliente);
+      ValidadorCliente.validarDocumentoUnico(cliente, clienteDAO.buscarPorDocumento(cliente.getNumeroDocumento()));
       String codigo = clienteDAO.registrar(cliente);
       vista.mostrarMensaje("Cliente registrado correctamente. Código: " + codigo,
           "Registro", JOptionPane.INFORMATION_MESSAGE);
@@ -66,9 +67,9 @@ public class ClienteController
       {
         throw new IllegalArgumentException("Seleccione un cliente de la lista antes de actualizarlo.");
       }
-      cliente.validar();
-      Cliente.validarRegistrado(clienteDAO.buscarPorCodigo(cliente.getCodigo()));
-      cliente.validarDocumentoUnico(clienteDAO.buscarPorDocumento(cliente.getNumeroDocumento()));
+      ValidadorCliente.validar(cliente);
+      ValidadorCliente.validarRegistrado(clienteDAO.buscarPorCodigo(cliente.getCodigo()));
+      ValidadorCliente.validarDocumentoUnico(cliente, clienteDAO.buscarPorDocumento(cliente.getNumeroDocumento()));
       clienteDAO.actualizar(cliente);
       vista.mostrarMensaje("La información del cliente fue actualizada correctamente.",
           "Actualización", JOptionPane.INFORMATION_MESSAGE);
@@ -93,8 +94,8 @@ public class ClienteController
       Usuario.validarSesionIniciada(Sesion.getUsuario());
       String codigo = seleccionado.getCodigo();
       Cliente cliente = clienteDAO.buscarPorCodigo(codigo);
-      Cliente.validarRegistrado(cliente);
-      cliente.validarPuedeDesactivarse(clienteDAO.listarEstadosPrestamos(codigo));
+      ValidadorCliente.validarRegistrado(cliente);
+      ValidadorCliente.validarPuedeDesactivarse(clienteDAO.listarEstadosPrestamos(codigo));
 
       if (!vista.confirmar("¿Desea desactivar al cliente " + (cliente.getNombres() + " " + cliente.getApellidos()) + "?",
           "Confirmar desactivación"))

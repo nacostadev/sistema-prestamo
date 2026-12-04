@@ -1,29 +1,15 @@
 package sistemaprestamo.vista;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import javax.swing.JOptionPane;
-import javax.swing.JScrollPane;
-import javax.swing.table.DefaultTableModel;
 import sistemaprestamo.controlador.CronogramaController;
-import sistemaprestamo.modelo.CalculadoraCuotaFrancesa;
-import sistemaprestamo.modelo.Cronograma;
-import sistemaprestamo.modelo.DetalleCronograma;
-import sistemaprestamo.modelo.Prestamo;
 
-/** Diseño editable en FrmCronogramaPagos.form. Los cálculos se mantienen en el modelo. */
+/**
+ * Pantalla del cronograma de pagos. El diseño se edita en FrmCronogramaPagos.form; lo que se lee y
+ * se muestra está en {@link PantallaCronograma} y los cálculos se mantienen en el modelo.
+ */
 public class FrmCronogramaPagos extends javax.swing.JFrame
 {
-  private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-  private static final String SELECCIONAR = "<<Seleccionar>>";
-
+  private final PantallaCronograma pantalla = new PantallaCronograma(this);
   private CronogramaController controlador;
-  private List<Prestamo> prestamos = new ArrayList<>();
-  private boolean cargando;
 
   public FrmCronogramaPagos()
   {
@@ -36,10 +22,10 @@ public class FrmCronogramaPagos extends javax.swing.JFrame
     tblCronograma.getTableHeader().setReorderingAllowed(false);
     scrollDetalle.setColumnHeaderView(tblCronograma.getTableHeader());
     tblCronograma.setRowHeight(24);
-    JScrollPane scroll = new JScrollPane(panelPrincipal);
+    var scroll = new javax.swing.JScrollPane(panelPrincipal);
     scroll.getVerticalScrollBar().setUnitIncrement(20);
     setContentPane(scroll);
-    controlador = new CronogramaController(this);
+    controlador = new CronogramaController(pantalla);
     if (cargarDatos)
     {
       controlador.iniciar();
@@ -48,126 +34,7 @@ public class FrmCronogramaPagos extends javax.swing.JFrame
 
   public void seleccionarPrestamo(String codigo)
   {
-    for (int i = 0; i < prestamos.size(); i++)
-    {
-      if (prestamos.get(i).getCodigo().equals(codigo))
-      {
-        cboPrestamo.setSelectedIndex(i + 1);
-        return;
-      }
-    }
-    mostrarMensaje("El préstamo no se encuentra registrado.", "Validación", JOptionPane.WARNING_MESSAGE);
-  }
-
-  public void mostrarPrestamos(List<Prestamo> lista)
-  {
-    cargando = true;
-    prestamos = new ArrayList<>(lista);
-    cboPrestamo.removeAllItems();
-    cboPrestamo.addItem(SELECCIONAR);
-    for (Prestamo prestamo : prestamos)
-    {
-      cboPrestamo.addItem(prestamo.toString());
-    }
-    cargando = false;
-    mostrarPrestamo(null);
-    limpiarCronograma();
-  }
-
-  public String obtenerCodigoPrestamo()
-  {
-    int indice = cboPrestamo.getSelectedIndex() - 1;
-    return indice < 0 ? "" : prestamos.get(indice).getCodigo();
-  }
-
-  public void mostrarPrestamo(Prestamo prestamo)
-  {
-    if (prestamo == null)
-    {
-      txtMonto.setText("");
-      txtPlazo.setText("");
-      txtTea.setText("");
-      txtFecha.setText("");
-      lblEstado.setText("Seleccione un préstamo para ver sus datos.");
-      return;
-    }
-    String moneda = prestamo.getNombres().getMonedaSimbolo();
-    txtMonto.setText(prestamo.getMontoSolicitado() == null ? "" : dinero(moneda, prestamo.getMontoSolicitado()));
-    txtPlazo.setText(prestamo.getPlazo() == null ? "" : sinCerosFinales(prestamo.getPlazo()));
-    txtTea.setText(prestamo.getTea() == null ? "" : sinCerosFinales(prestamo.getTea().movePointRight(2)));
-    txtFecha.setText(prestamo.getFechaDesembolso() == null ? "" : prestamo.getFechaDesembolso().format(FECHA));
-    lblEstado.setText("Cliente: " + prestamo.getNombres().getClienteNombre()
-        + " | Estado del préstamo: " + prestamo.getEstadoNombre());
-  }
-
-  public void mostrarCronograma(Cronograma cronograma)
-  {
-    Prestamo prestamo = cronograma.getPrestamo();
-    String moneda = prestamo.getNombres().getMonedaSimbolo();
-
-    DefaultTableModel modelo = (DefaultTableModel) tblCronograma.getModel();
-    modelo.setRowCount(0);
-    for (DetalleCronograma cuota : cronograma.getDetalle())
-    {
-      modelo.addRow(new Object[] {
-        cuota.getNumeroCuota(),
-        cuota.getFechaVencimiento() == null ? "" : cuota.getFechaVencimiento().format(FECHA),
-        dinero(moneda, cuota.getSaldoAnterior()),
-        dinero(moneda, cuota.getInteres()),
-        dinero(moneda, cuota.getAmortizacion()),
-        dinero(moneda, cuota.getCuota()),
-        dinero(moneda, cuota.getSaldoPendiente())
-      });
-    }
-
-    lblResumen.setText("Cronograma " + cronograma.getCodigo()
-        + " | Total amortizado: " + dinero(moneda, cronograma.calcularTotalAmortizado())
-        + " | Intereses: " + dinero(moneda, cronograma.calcularTotalIntereses()));
-    try
-    {
-      BigDecimal temPorcentaje = CalculadoraCuotaFrancesa.calcularTem(prestamo)
-          .movePointRight(2).setScale(6, RoundingMode.HALF_UP);
-      lblTem.setText("TEM: " + temPorcentaje + " % | Cuota fija: "
-          + dinero(moneda, CalculadoraCuotaFrancesa.calcularCuotaFija(prestamo)));
-    }
-    catch (RuntimeException excepcion)
-    {
-      lblTem.setText("TEM: | Cuota fija:");
-    }
-  }
-
-  public void limpiarCronograma()
-  {
-    ((DefaultTableModel) tblCronograma.getModel()).setRowCount(0);
-    lblResumen.setText("El cronograma guardado se mostrará aquí.");
-    lblTem.setText("TEM y cuota fija se calcularán al generar.");
-  }
-
-  public void mostrarMensaje(String mensaje, String titulo, int tipo)
-  {
-    JOptionPane.showMessageDialog(this, mensaje, titulo, tipo);
-  }
-
-  public boolean confirmar(String mensaje, String titulo)
-  {
-    return JOptionPane.showConfirmDialog(this, mensaje, titulo, JOptionPane.YES_NO_OPTION)
-        == JOptionPane.YES_OPTION;
-  }
-
-  /** Importe con símbolo de moneda y separador de miles, por ejemplo "S/ 2,092.79". */
-  private static String dinero(String simbolo, BigDecimal valor)
-  {
-    if (valor == null)
-    {
-      return "";
-    }
-    String prefijo = simbolo == null ? "" : simbolo + " ";
-    return prefijo + String.format(Locale.US, "%,.2f", valor);
-  }
-
-  private static String sinCerosFinales(BigDecimal valor)
-  {
-    return valor.stripTrailingZeros().toPlainString();
+    pantalla.seleccionarPrestamo(codigo);
   }
 
   public static void main(String[] args)
@@ -351,7 +218,7 @@ public class FrmCronogramaPagos extends javax.swing.JFrame
         pack();
     }// </editor-fold>//GEN-END:initComponents
     private void cboPrestamoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cboPrestamoActionPerformed
-      if (!cargando && controlador != null)
+      if (!pantalla.estaCargando() && controlador != null)
       {
         controlador.seleccionar();
       }
@@ -363,29 +230,29 @@ public class FrmCronogramaPagos extends javax.swing.JFrame
       controlador.generar();
     }//GEN-LAST:event_btnGenerarActionPerformed
     // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JButton btnActualizar;
-    private javax.swing.JButton btnGenerar;
-    private javax.swing.JComboBox<String> cboPrestamo;
-    private javax.swing.JPanel panelPrincipal;
-    private javax.swing.JLabel lblDetalle;
-    private javax.swing.JLabel lblEstado;
-    private javax.swing.JLabel lblFecha;
-    private javax.swing.JLabel lblMonto;
-    private javax.swing.JLabel lblPlazo;
-    private javax.swing.JLabel lblPrestamo;
-    private javax.swing.JLabel lblResumen;
-    private javax.swing.JLabel lblSubtitulo;
-    private javax.swing.JLabel lblTea;
-    private javax.swing.JLabel lblTem;
-    private javax.swing.JLabel lblTitulo;
-    private javax.swing.JPanel panelCronograma;
-    private javax.swing.JPanel panelHeader;
-    private javax.swing.JPanel panelPrestamo;
-    private javax.swing.JScrollPane scrollDetalle;
-    private javax.swing.JTable tblCronograma;
-    private javax.swing.JTextField txtFecha;
-    private javax.swing.JTextField txtMonto;
-    private javax.swing.JTextField txtPlazo;
-    private javax.swing.JTextField txtTea;
+    javax.swing.JButton btnActualizar;
+    javax.swing.JButton btnGenerar;
+    javax.swing.JComboBox<String> cboPrestamo;
+    javax.swing.JPanel panelPrincipal;
+    javax.swing.JLabel lblDetalle;
+    javax.swing.JLabel lblEstado;
+    javax.swing.JLabel lblFecha;
+    javax.swing.JLabel lblMonto;
+    javax.swing.JLabel lblPlazo;
+    javax.swing.JLabel lblPrestamo;
+    javax.swing.JLabel lblResumen;
+    javax.swing.JLabel lblSubtitulo;
+    javax.swing.JLabel lblTea;
+    javax.swing.JLabel lblTem;
+    javax.swing.JLabel lblTitulo;
+    javax.swing.JPanel panelCronograma;
+    javax.swing.JPanel panelHeader;
+    javax.swing.JPanel panelPrestamo;
+    javax.swing.JScrollPane scrollDetalle;
+    javax.swing.JTable tblCronograma;
+    javax.swing.JTextField txtFecha;
+    javax.swing.JTextField txtMonto;
+    javax.swing.JTextField txtPlazo;
+    javax.swing.JTextField txtTea;
     // End of variables declaration//GEN-END:variables
 }

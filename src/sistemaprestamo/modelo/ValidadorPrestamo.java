@@ -186,28 +186,7 @@ public final class ValidadorPrestamo
           + "de un préstamo vigente.");
     }
 
-    List<String> faltantes = new ArrayList<>();
-
-    if (prestamo.getMontoSolicitado() == null)
-    {
-      faltantes.add("monto");
-    }
-
-    if (prestamo.getPlazo() == null)
-    {
-      faltantes.add("plazo");
-    }
-
-    if (prestamo.getTea() == null)
-    {
-      faltantes.add("TEA");
-    }
-
-    if (prestamo.getFechaDesembolso() == null)
-    {
-      faltantes.add("fecha de desembolso");
-    }
-
+    List<String> faltantes = datosFaltantesParaCronograma(prestamo);
     if (!faltantes.isEmpty())
     {
       throw new IllegalArgumentException(
@@ -232,6 +211,29 @@ public final class ValidadorPrestamo
           + "No se generó el cronograma.");
     }
   }
+  /** Datos que el cronograma necesita y que el préstamo no tiene, en el orden del mensaje. */
+  private static List<String> datosFaltantesParaCronograma(Prestamo prestamo)
+  {
+    List<String> faltantes = new ArrayList<>();
+    if (prestamo.getMontoSolicitado() == null)
+    {
+      faltantes.add("monto");
+    }
+    if (prestamo.getPlazo() == null)
+    {
+      faltantes.add("plazo");
+    }
+    if (prestamo.getTea() == null)
+    {
+      faltantes.add("TEA");
+    }
+    if (prestamo.getFechaDesembolso() == null)
+    {
+      faltantes.add("fecha de desembolso");
+    }
+    return faltantes;
+  }
+
 
   /** Redondea el monto a 2 decimales y la TEA a 4, según la política del producto. */
   private static void normalizarImportes(Prestamo prestamo)

@@ -94,7 +94,7 @@ public class ClienteTest {
     public void testValidarRegistrado_caso1_clienteInexistente() {
         System.out.println("validarRegistrado - caso 1");
         String expResult = "El cliente no está registrado en el sistema.";
-        String result = ejecutar(() -> Cliente.validarRegistrado(null));
+        String result = ejecutar(() -> ValidadorCliente.validarRegistrado(null));
         assertEquals(expResult, result);
     }
 
@@ -103,7 +103,7 @@ public class ClienteTest {
         System.out.println("validarRegistrado - caso 2");
         Cliente cliente = crearClienteValido();
         String expResult = OK;
-        String result = ejecutar(() -> Cliente.validarRegistrado(cliente));
+        String result = ejecutar(() -> ValidadorCliente.validarRegistrado(cliente));
         assertEquals(expResult, result);
     }
 
@@ -115,7 +115,7 @@ public class ClienteTest {
         System.out.println("validarPuedeDesactivarse - caso 1");
         Cliente cliente = crearClienteValido();
         String expResult = OK;
-        String result = ejecutar(() -> cliente.validarPuedeDesactivarse(Collections.<String>emptyList()));
+        String result = ejecutar(() -> ValidadorCliente.validarPuedeDesactivarse(Collections.<String>emptyList()));
         assertEquals(expResult, result);
     }
 
@@ -124,7 +124,7 @@ public class ClienteTest {
         System.out.println("validarPuedeDesactivarse - caso 2");
         Cliente cliente = crearClienteValido();
         String expResult = MENSAJE_NO_DESACTIVAR;
-        String result = ejecutar(() -> cliente.validarPuedeDesactivarse(List.of("EP01")));
+        String result = ejecutar(() -> ValidadorCliente.validarPuedeDesactivarse(List.of("EP01")));
         assertEquals(expResult, result);
     }
 
@@ -133,7 +133,7 @@ public class ClienteTest {
         System.out.println("validarPuedeDesactivarse - caso 3");
         Cliente cliente = crearClienteValido();
         String expResult = MENSAJE_NO_DESACTIVAR;
-        String result = ejecutar(() -> cliente.validarPuedeDesactivarse(List.of("EP02")));
+        String result = ejecutar(() -> ValidadorCliente.validarPuedeDesactivarse(List.of("EP02")));
         assertEquals(expResult, result);
     }
 
@@ -142,7 +142,7 @@ public class ClienteTest {
         System.out.println("validarPuedeDesactivarse - caso 4");
         Cliente cliente = crearClienteValido();
         String expResult = MENSAJE_NO_DESACTIVAR;
-        String result = ejecutar(() -> cliente.validarPuedeDesactivarse(List.of("EP03")));
+        String result = ejecutar(() -> ValidadorCliente.validarPuedeDesactivarse(List.of("EP03")));
         assertEquals(expResult, result);
     }
 
@@ -151,7 +151,7 @@ public class ClienteTest {
         System.out.println("validarPuedeDesactivarse - caso 5");
         Cliente cliente = crearClienteValido();
         String expResult = MENSAJE_NO_DESACTIVAR;
-        String result = ejecutar(() -> cliente.validarPuedeDesactivarse(List.of("EP04")));
+        String result = ejecutar(() -> ValidadorCliente.validarPuedeDesactivarse(List.of("EP04")));
         assertEquals(expResult, result);
     }
 
@@ -160,7 +160,7 @@ public class ClienteTest {
         System.out.println("validarPuedeDesactivarse - caso 6");
         Cliente cliente = crearClienteValido();
         String expResult = MENSAJE_NO_DESACTIVAR;
-        String result = ejecutar(() -> cliente.validarPuedeDesactivarse(List.of("EP01", "EP02", "EP04")));
+        String result = ejecutar(() -> ValidadorCliente.validarPuedeDesactivarse(List.of("EP01", "EP02", "EP04")));
         assertEquals(expResult, result);
     }
 
@@ -169,7 +169,7 @@ public class ClienteTest {
         System.out.println("validarPuedeDesactivarse - caso 7");
         Cliente cliente = crearClienteValido();
         String expResult = OK;
-        String result = ejecutar(() -> cliente.validarPuedeDesactivarse(List.of("EP99")));
+        String result = ejecutar(() -> ValidadorCliente.validarPuedeDesactivarse(List.of("EP99")));
         assertEquals(expResult, result);
     }
 
@@ -178,7 +178,7 @@ public class ClienteTest {
         System.out.println("validarDocumentoUnico - caso 1");
         Cliente cliente = crearClienteValido();
         String expResult = OK;
-        String result = ejecutar(() -> cliente.validarDocumentoUnico(Collections.<Cliente>emptyList()));
+        String result = ejecutar(() -> ValidadorCliente.validarDocumentoUnico(cliente, Collections.<Cliente>emptyList()));
         assertEquals(expResult, result);
     }
 
@@ -188,7 +188,7 @@ public class ClienteTest {
         Cliente cliente = crearClienteValido();
         Cliente existente = crearClienteValido();
         String expResult = OK;
-        String result = ejecutar(() -> cliente.validarDocumentoUnico(Collections.singletonList(existente)));
+        String result = ejecutar(() -> ValidadorCliente.validarDocumentoUnico(cliente, Collections.singletonList(existente)));
         assertEquals(expResult, result);
     }
 
@@ -199,7 +199,7 @@ public class ClienteTest {
         Cliente existente = crearClienteValido();
         existente.setCodigo("CL02");
         String expResult = "Ya existe un cliente registrado con ese número de documento.";
-        String result = ejecutar(() -> cliente.validarDocumentoUnico(Collections.singletonList(existente)));
+        String result = ejecutar(() -> ValidadorCliente.validarDocumentoUnico(cliente, Collections.singletonList(existente)));
         assertEquals(expResult, result);
     }
 
@@ -210,7 +210,7 @@ public class ClienteTest {
         cliente.setCodigo(null);
         Cliente existente = crearClienteValido();
         String expResult = "Ya existe un cliente registrado con ese número de documento.";
-        String result = ejecutar(() -> cliente.validarDocumentoUnico(Collections.singletonList(existente)));
+        String result = ejecutar(() -> ValidadorCliente.validarDocumentoUnico(cliente, Collections.singletonList(existente)));
         assertEquals(expResult, result);
     }
 
@@ -221,7 +221,7 @@ public class ClienteTest {
         Cliente cliente = crearClienteValido();
         cliente.setFechaNacimiento(LocalDate.now().minusYears(18).plusDays(1));
         String expResult = "El cliente debe ser mayor de edad (18 años o más).";
-        String result = ejecutar(cliente::validarMayorDeEdad);
+        String result = ejecutar(() -> ValidadorCliente.validarMayorDeEdad(cliente));
         assertEquals(expResult, result);
     }
 
@@ -231,7 +231,7 @@ public class ClienteTest {
         Cliente cliente = crearClienteValido();
         cliente.setFechaNacimiento(LocalDate.now().minusYears(18));
         String expResult = OK;
-        String result = ejecutar(cliente::validarMayorDeEdad);
+        String result = ejecutar(() -> ValidadorCliente.validarMayorDeEdad(cliente));
         assertEquals(expResult, result);
     }
 
@@ -240,7 +240,7 @@ public class ClienteTest {
         System.out.println("validarMayorDeEdad - caso 3");
         Cliente cliente = crearClienteValido();
         String expResult = OK;
-        String result = ejecutar(cliente::validarMayorDeEdad);
+        String result = ejecutar(() -> ValidadorCliente.validarMayorDeEdad(cliente));
         assertEquals(expResult, result);
     }
 
@@ -250,7 +250,7 @@ public class ClienteTest {
         System.out.println("validarLongitud - caso 1");
         Cliente cliente = crearClienteValido();
         String expResult = OK;
-        String result = ejecutar(() -> cliente.validarLongitud(null, "observaciones", 5));
+        String result = ejecutar(() -> ValidadorCliente.validarLongitud(null, "observaciones", 5));
         assertEquals(expResult, result);
     }
 
@@ -259,7 +259,7 @@ public class ClienteTest {
         System.out.println("validarLongitud - caso 2");
         Cliente cliente = crearClienteValido();
         String expResult = OK;
-        String result = ejecutar(() -> cliente.validarLongitud("abc", "observaciones", 5));
+        String result = ejecutar(() -> ValidadorCliente.validarLongitud("abc", "observaciones", 5));
         assertEquals(expResult, result);
     }
 
@@ -268,7 +268,7 @@ public class ClienteTest {
         System.out.println("validarLongitud - caso 3");
         Cliente cliente = crearClienteValido();
         String expResult = "El campo 'observaciones' no puede superar los 5 caracteres.";
-        String result = ejecutar(() -> cliente.validarLongitud("abcdef", "observaciones", 5));
+        String result = ejecutar(() -> ValidadorCliente.validarLongitud("abcdef", "observaciones", 5));
         assertEquals(expResult, result);
     }
 
@@ -277,7 +277,7 @@ public class ClienteTest {
         System.out.println("validarLongitud - caso 4");
         Cliente cliente = crearClienteValido();
         String expResult = OK;
-        String result = ejecutar(() -> cliente.validarLongitud("abcde", "observaciones", 5));
+        String result = ejecutar(() -> ValidadorCliente.validarLongitud("abcde", "observaciones", 5));
         assertEquals(expResult, result);
     }
 
@@ -287,7 +287,7 @@ public class ClienteTest {
         System.out.println("validarDocumento - caso 1");
         Cliente cliente = crearClienteValido();
         String expResult = OK;
-        String result = ejecutar(cliente::validarDocumento);
+        String result = ejecutar(() -> ValidadorCliente.validarDocumento(cliente));
         assertEquals(expResult, result);
     }
 
@@ -297,7 +297,7 @@ public class ClienteTest {
         Cliente cliente = crearClienteValido();
         cliente.setNumeroDocumento("1234");
         String expResult = "El DNI debe contener exactamente 8 dígitos.";
-        String result = ejecutar(cliente::validarDocumento);
+        String result = ejecutar(() -> ValidadorCliente.validarDocumento(cliente));
         assertEquals(expResult, result);
     }
 
@@ -308,7 +308,7 @@ public class ClienteTest {
         cliente.setTipoDocumentoCodigo("TD02");
         cliente.setNumeroDocumento("AB1234567");
         String expResult = OK;
-        String result = ejecutar(cliente::validarDocumento);
+        String result = ejecutar(() -> ValidadorCliente.validarDocumento(cliente));
         assertEquals(expResult, result);
     }
 
@@ -318,7 +318,7 @@ public class ClienteTest {
         Cliente cliente = crearClienteValido();
         cliente.setNumeroDocumento("4587123A");
         String expResult = "El DNI debe contener exactamente 8 dígitos.";
-        String result = ejecutar(cliente::validarDocumento);
+        String result = ejecutar(() -> ValidadorCliente.validarDocumento(cliente));
         assertEquals(expResult, result);
     }
 
@@ -330,7 +330,7 @@ public class ClienteTest {
         cliente.setNumeroDocumento(repetir('7', 13));
         // El carné largo ya lo rechaza la expresión de 9 dígitos.
         String expResult = "El carné de extranjería debe contener exactamente 9 dígitos, sin letras ni espacios.";
-        String result = ejecutar(cliente::validarDocumento);
+        String result = ejecutar(() -> ValidadorCliente.validarDocumento(cliente));
         assertEquals(expResult, result);
     }
 
@@ -340,7 +340,7 @@ public class ClienteTest {
         System.out.println("obtenerCamposObligatoriosFaltantes - caso 1");
         Cliente cliente = crearClienteValido();
         String expResult = "";
-        String result = cliente.obtenerCamposObligatoriosFaltantes();
+        String result = ValidadorCliente.obtenerCamposObligatoriosFaltantes(cliente);
         assertEquals(expResult, result);
     }
 
@@ -350,7 +350,7 @@ public class ClienteTest {
         Cliente cliente = crearClienteValido();
         cliente.setFechaNacimiento(null);
         String expResult = "fecha de nacimiento";
-        String result = cliente.obtenerCamposObligatoriosFaltantes();
+        String result = ValidadorCliente.obtenerCamposObligatoriosFaltantes(cliente);
         assertEquals(expResult, result);
     }
 
@@ -360,7 +360,7 @@ public class ClienteTest {
         Cliente cliente = crearClienteValido();
         cliente.setNivelIngresos(null);
         String expResult = "nivel de ingresos";
-        String result = cliente.obtenerCamposObligatoriosFaltantes();
+        String result = ValidadorCliente.obtenerCamposObligatoriosFaltantes(cliente);
         assertEquals(expResult, result);
     }
 
@@ -373,7 +373,7 @@ public class ClienteTest {
         cliente.setFechaNacimiento(null);
         cliente.setNivelIngresos(null);
         String expResult = "tipo de documento, número de documento, fecha de nacimiento, nivel de ingresos";
-        String result = cliente.obtenerCamposObligatoriosFaltantes();
+        String result = ValidadorCliente.obtenerCamposObligatoriosFaltantes(cliente);
         assertEquals(expResult, result);
     }
 
@@ -395,7 +395,7 @@ public class ClienteTest {
     public void testQuitarEspacios_caso1_sinCamposOpcionales() {
         System.out.println("quitarEspacios - caso 1");
         Cliente cliente = crearClienteConEspacios();
-        cliente.quitarEspacios();
+        ValidadorCliente.quitarEspacios(cliente);
         String expResult = "45871236|Juan Carlos|Ramírez Torres|Av. Perú 123|987654321|jramirez@example.com|Dependiente|null|null|null";
         String result = resumir(cliente);
         assertEquals(expResult, result);
@@ -406,7 +406,7 @@ public class ClienteTest {
         System.out.println("quitarEspacios - caso 2");
         Cliente cliente = crearClienteConEspacios();
         cliente.setNombreConyuge("  María Pérez  ");
-        cliente.quitarEspacios();
+        ValidadorCliente.quitarEspacios(cliente);
         String expResult = "45871236|Juan Carlos|Ramírez Torres|Av. Perú 123|987654321|jramirez@example.com|Dependiente|María Pérez|null|null";
         String result = resumir(cliente);
         assertEquals(expResult, result);
@@ -417,7 +417,7 @@ public class ClienteTest {
         System.out.println("quitarEspacios - caso 3");
         Cliente cliente = crearClienteConEspacios();
         cliente.setReferenciasPersonales("  Vecino  ");
-        cliente.quitarEspacios();
+        ValidadorCliente.quitarEspacios(cliente);
         String expResult = "45871236|Juan Carlos|Ramírez Torres|Av. Perú 123|987654321|jramirez@example.com|Dependiente|null|Vecino|null";
         String result = resumir(cliente);
         assertEquals(expResult, result);
@@ -428,7 +428,7 @@ public class ClienteTest {
         System.out.println("quitarEspacios - caso 4");
         Cliente cliente = crearClienteConEspacios();
         cliente.setObservaciones("  Buen pagador  ");
-        cliente.quitarEspacios();
+        ValidadorCliente.quitarEspacios(cliente);
         String expResult = "45871236|Juan Carlos|Ramírez Torres|Av. Perú 123|987654321|jramirez@example.com|Dependiente|null|null|Buen pagador";
         String result = resumir(cliente);
         assertEquals(expResult, result);
@@ -440,7 +440,7 @@ public class ClienteTest {
         System.out.println("validar - caso 1");
         Cliente cliente = crearClienteValido();
         String expResult = OK;
-        String result = ejecutar(cliente::validar);
+        String result = ejecutar(() -> ValidadorCliente.validar(cliente));
         assertEquals(expResult, result);
     }
 
@@ -449,7 +449,7 @@ public class ClienteTest {
         System.out.println("validar - caso 2");
         Cliente cliente = new Cliente();
         String expResult = "Complete los campos obligatorios: tipo de documento, número de documento, nombres, apellidos, fecha de nacimiento, estado civil, dirección, teléfono, correo electrónico, condición laboral, nivel de ingresos.";
-        String result = ejecutar(cliente::validar);
+        String result = ejecutar(() -> ValidadorCliente.validar(cliente));
         assertEquals(expResult, result);
     }
 
@@ -459,7 +459,7 @@ public class ClienteTest {
         Cliente cliente = crearClienteValido();
         cliente.setFechaNacimiento(LocalDate.now().plusDays(1));
         String expResult = "La fecha de nacimiento no puede ser futura.";
-        String result = ejecutar(cliente::validar);
+        String result = ejecutar(() -> ValidadorCliente.validar(cliente));
         assertEquals(expResult, result);
     }
 
@@ -469,7 +469,7 @@ public class ClienteTest {
         Cliente cliente = crearClienteValido();
         cliente.setTelefono("98765");
         String expResult = "El teléfono debe contener exactamente 9 dígitos.";
-        String result = ejecutar(cliente::validar);
+        String result = ejecutar(() -> ValidadorCliente.validar(cliente));
         assertEquals(expResult, result);
     }
 
@@ -479,7 +479,7 @@ public class ClienteTest {
         Cliente cliente = crearClienteValido();
         cliente.setCorreo(repetir('a', 95) + "@x.com"); // 101 caracteres
         String expResult = "El correo electrónico no tiene un formato válido.";
-        String result = ejecutar(cliente::validar);
+        String result = ejecutar(() -> ValidadorCliente.validar(cliente));
         assertEquals(expResult, result);
     }
 
@@ -489,7 +489,7 @@ public class ClienteTest {
         Cliente cliente = crearClienteValido();
         cliente.setCorreo("jramirez.example.com");
         String expResult = "El correo electrónico no tiene un formato válido.";
-        String result = ejecutar(cliente::validar);
+        String result = ejecutar(() -> ValidadorCliente.validar(cliente));
         assertEquals(expResult, result);
     }
 
@@ -502,7 +502,7 @@ public class ClienteTest {
         Cliente cliente = crearClienteValido();
         cliente.setCorreo("josé@example.com");
         assertEquals("El correo con tilde se rechaza como en la v2",
-                "El correo electrónico no tiene un formato válido.", ejecutar(cliente::validar));
+                "El correo electrónico no tiene un formato válido.", ejecutar(() -> ValidadorCliente.validar(cliente)));
     }
 
     /**
@@ -515,7 +515,7 @@ public class ClienteTest {
         cliente.setNumeroDocumento("PEÑA1234");
         assertEquals("El pasaporte con Ñ se rechaza como en la v2",
                 "El pasaporte debe contener entre 6 y 12 letras o números, sin espacios.",
-                ejecutar(cliente::validarDocumento));
+                ejecutar(() -> ValidadorCliente.validarDocumento(cliente)));
     }
 
     @Test
@@ -525,7 +525,7 @@ public class ClienteTest {
         cliente.setNivelIngresos(new BigDecimal("-1"));
         // Mensaje de Cliente.validar para ingresos menores o iguales a cero.
         String expResult = "Los ingresos mensuales deben ser mayores a cero.";
-        String result = ejecutar(cliente::validar);
+        String result = ejecutar(() -> ValidadorCliente.validar(cliente));
         assertEquals(expResult, result);
     }
 
@@ -535,7 +535,7 @@ public class ClienteTest {
         Cliente cliente = crearClienteValido();
         cliente.setFechaNacimiento(LocalDate.now().minusYears(18).plusDays(1));
         String expResult = "El cliente debe ser mayor de edad (18 años o más).";
-        String result = ejecutar(cliente::validar);
+        String result = ejecutar(() -> ValidadorCliente.validar(cliente));
         assertEquals(expResult, result);
     }
 
@@ -543,7 +543,7 @@ public class ClienteTest {
     public void testValidar_caso9_recortaLosEspacios() {
         System.out.println("validar - caso 9");
         Cliente cliente = crearClienteConEspacios();
-        cliente.validar();
+        ValidadorCliente.validar(cliente);
         String expResult = "45871236|Juan Carlos|Ramírez Torres|Av. Perú 123|987654321|jramirez@example.com|Dependiente|null|null|null";
         String result = resumir(cliente);
         assertEquals(expResult, result);

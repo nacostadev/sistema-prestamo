@@ -96,19 +96,10 @@ public class Cronograma
   /** Devuelve el motivo del rechazo, o null si el cronograma es consistente. */
   public String obtenerErrorConsistencia()
   {
-
-    if (prestamo == null
-        || !importeValido(prestamo.getMontoSolicitado())
-        || prestamo.getMontoSolicitado().signum() <= 0
-        || !prestamo.tienePlazoEntero()
-        || prestamo.getPlazoCuotas() <= 0
-        || prestamo.getFechaDesembolso() == null)
+    if (!datosPrestamoPermitenValidar())
     {
-
       return "Los datos del préstamo no permiten validar el cronograma.";
     }
-
-    // Validar cantidad de cuotas.
     if (detalle.size() != prestamo.getPlazoCuotas())
     {
       return "La cantidad de cuotas no coincide con el plazo del préstamo.";
@@ -117,66 +108,66 @@ public class Cronograma
     BigDecimal monto = prestamo.getMontoSolicitado();
     BigDecimal saldo = monto;
     BigDecimal totalAmortizado = BigDecimal.ZERO;
-
-    LocalDate fechaDesembolso = prestamo.getFechaDesembolso();
-
     for (int i = 0; i < detalle.size(); i++)
     {
-
       DetalleCronograma cuota = detalle.get(i);
-      int numero = i + 1;
-
-      // Validar numeración de las cuotas.
-      if (cuota == null || cuota.getNumeroCuota() != numero)
+      String error = obtenerErrorCuota(cuota, i + 1, saldo);
+      if (error != null)
       {
-        return "La numeración de las cuotas es incorrecta.";
+        return error;
       }
-
-      // Validar fechas de vencimiento.
-      if (!fechaDesembolso.plusMonths(numero)
-          .equals(cuota.getFechaVencimiento()))
-      {
-
-        return "La fecha de vencimiento de la cuota "
-            + numero + " es incorrecta.";
-      }
-
-      // Validar consistencia matemática.
-      if (!cuotaCuadra(cuota))
-      {
-        return "Los importes de la cuota "
-            + numero + " son inconsistentes.";
-      }
-
-      // Validar continuidad de saldos.
-      if (cuota.getSaldoAnterior().compareTo(saldo) != 0)
-      {
-        return "El saldo anterior de la cuota "
-            + numero
-            + " no coincide con el saldo esperado.";
-      }
-
-      totalAmortizado = totalAmortizado.add(
-          cuota.getAmortizacion());
-
+      totalAmortizado = totalAmortizado.add(cuota.getAmortizacion());
       saldo = cuota.getSaldoPendiente();
     }
 
-    // Validar total amortizado.
     if (totalAmortizado.compareTo(monto) != 0)
     {
-      return "El total de amortizaciones no coincide "
-          + "con el monto del préstamo.";
+      return "El total de amortizaciones no coincide con el monto del préstamo.";
     }
-
-    // Validar saldo pendiente final.
     if (saldo.signum() != 0)
     {
       return "El saldo pendiente final no es cero.";
     }
-
     return null;
   }
+
+  private boolean datosPrestamoPermitenValidar()
+  {
+    return prestamo != null
+        && importeValido(prestamo.getMontoSolicitado())
+        && prestamo.getMontoSolicitado().signum() > 0
+        && prestamo.tienePlazoEntero()
+        && prestamo.getPlazoCuotas() > 0
+        && prestamo.getFechaDesembolso() != null;
+  }
+
+  /**
+   * Revisa una cuota del detalle: su número, su fecha de vencimiento (un mes por cuota desde el
+   * desembolso), que sus importes cuadren y que su saldo anterior sea el saldo esperado.
+   *
+   * @return el mensaje del primer error encontrado, o null si la cuota es consistente
+   */
+  private String obtenerErrorCuota(DetalleCronograma cuota, int numero, BigDecimal saldoEsperado)
+  {
+    if (cuota == null || cuota.getNumeroCuota() != numero)
+    {
+      return "La numeración de las cuotas es incorrecta.";
+    }
+    if (!prestamo.getFechaDesembolso().plusMonths(numero).equals(cuota.getFechaVencimiento()))
+    {
+      return "La fecha de vencimiento de la cuota " + numero + " es incorrecta.";
+    }
+    if (!cuotaCuadra(cuota))
+    {
+      return "Los importes de la cuota " + numero + " son inconsistentes.";
+    }
+    if (cuota.getSaldoAnterior().compareTo(saldoEsperado) != 0)
+    {
+      return "El saldo anterior de la cuota " + numero + " no coincide con el saldo esperado.";
+    }
+    return null;
+  }
+
 
   /**
    * Comprueba la integridad matemática de una cuota,

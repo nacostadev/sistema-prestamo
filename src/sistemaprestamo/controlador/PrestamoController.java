@@ -20,7 +20,7 @@ import sistemaprestamo.persistencia.CatalogoDAO;
 import sistemaprestamo.persistencia.ClienteDAO;
 import sistemaprestamo.persistencia.PrestamoDAO;
 import sistemaprestamo.persistencia.UsuarioDAO;
-import sistemaprestamo.vista.FrmRegistroPrestamo;
+import sistemaprestamo.vista.PantallaPrestamo;
 
 /**
  * Coordina el registro de préstamos financieros. Las reglas de negocio están en el modelo
@@ -36,7 +36,7 @@ public class PrestamoController
   private final ClienteDAO clienteDAO;
   private final CatalogoDAO catalogoDAO;
   private final UsuarioDAO usuarioDAO;
-  private final FrmRegistroPrestamo vista;
+  private final PantallaPrestamo vista;
   private List<TipoPrestamo> tiposPrestamo = new ArrayList<>();
 
   public PrestamoController()
@@ -44,7 +44,7 @@ public class PrestamoController
     this(null, new PrestamoDAO(), new ClienteDAO(), new CatalogoDAO(), new UsuarioDAO());
   }
 
-  public PrestamoController(FrmRegistroPrestamo vista)
+  public PrestamoController(PantallaPrestamo vista)
   {
     this(vista, new PrestamoDAO(), new ClienteDAO(), new CatalogoDAO(), new UsuarioDAO());
   }
@@ -54,7 +54,7 @@ public class PrestamoController
     this(null, prestamoDAO, clienteDAO, catalogoDAO, new UsuarioDAO());
   }
 
-  private PrestamoController(FrmRegistroPrestamo vista, PrestamoDAO prestamoDAO,
+  private PrestamoController(PantallaPrestamo vista, PrestamoDAO prestamoDAO,
                 ClienteDAO clienteDAO, CatalogoDAO catalogoDAO,
                 UsuarioDAO usuarioDAO)
   {

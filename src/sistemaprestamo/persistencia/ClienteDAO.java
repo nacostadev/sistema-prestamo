@@ -227,13 +227,13 @@ public class ClienteDAO
     Cliente cliente = new Cliente();
     cliente.setCodigo(resultado.getString("ClientesCodigo").trim());
     cliente.setTipoDocumentoCodigo(resultado.getString("TiposDocumentoCodigo").trim());
-    cliente.setTipoDocumentoNombre(resultado.getString("TiposDocumentoNombre"));
+    cliente.getDescripciones().setTipoDocumentoNombre(resultado.getString("TiposDocumentoNombre"));
     cliente.setNumeroDocumento(resultado.getString("ClientesNumeroDocumento"));
     cliente.setApellidos(resultado.getString("ClientesApellidos"));
     cliente.setNombres(resultado.getString("ClientesNombres"));
     cliente.setFechaNacimiento(resultado.getDate("ClientesFechaNacimiento").toLocalDate());
     cliente.setEstadoCivilCodigo(resultado.getString("EstadosCivilesCodigo").trim());
-    cliente.setEstadoCivilNombre(resultado.getString("EstadosCivilesNombre"));
+    cliente.getDescripciones().setEstadoCivilNombre(resultado.getString("EstadosCivilesNombre"));
     cliente.setDireccion(resultado.getString("ClientesDireccion"));
     cliente.setTelefono(resultado.getString("ClientesTelefono").trim());
     cliente.setCorreo(resultado.getString("ClientesCorreo"));

@@ -1,42 +1,27 @@
 package sistemaprestamo.vista;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.util.Date;
-import java.util.List;
-import java.util.concurrent.ExecutionException;
-import javax.swing.JComboBox;
-import javax.swing.JOptionPane;
-import javax.swing.SwingWorker;
 import sistemaprestamo.controlador.PrestamoController;
-import sistemaprestamo.modelo.ItemCatalogo;
-import sistemaprestamo.modelo.Prestamo;
 import sistemaprestamo.modelo.Sesion;
-import sistemaprestamo.modelo.ValidadorPrestamo;
 import sistemaprestamo.modelo.Usuario;
+import sistemaprestamo.modelo.ValidadorPrestamo;
 
 /**
  * Formulario de registro de préstamos financieros. El diseño se edita en el editor visual de
- * NetBeans (FrmRegistroPrestamo.form); las reglas de negocio están en el modelo y los pasos en
- * PrestamoController.
+ * NetBeans (FrmRegistroPrestamo.form); lo que se lee y se muestra está en {@link PantallaPrestamo},
+ * las reglas de negocio en el modelo y los pasos en PrestamoController.
  */
 public class FrmRegistroPrestamo extends javax.swing.JFrame
 {
-
-  private static final ItemCatalogo SELECCIONAR = new ItemCatalogo("", "<<Seleccionar>>");
-  private static final ItemCatalogo SIN_GARANTIA = new ItemCatalogo("", "<<Sin garantía>>");
-
+  private final PantallaPrestamo pantalla = new PantallaPrestamo(this);
   private PrestamoController controlador;
-  private boolean cargandoClientes = false;
-  private long versionVerificacion = 0;
 
   public FrmRegistroPrestamo()
   {
     Usuario.validarSesionAutorizada(Sesion.getUsuario());
     initComponents();
     ajustarFormulario();
-    controlador = new PrestamoController(this);
+    controlador = new PrestamoController(pantalla);
+    pantalla.setControlador(controlador);
     controlador.iniciar();
   }
 
@@ -51,7 +36,7 @@ public class FrmRegistroPrestamo extends javax.swing.JFrame
     contenedor.add(scroll, java.awt.BorderLayout.CENTER);
     setContentPane(contenedor);
     // Registrar el listener fuera de initComponents() para respetar el editor visual de NetBeans.
-    cboCliente.addActionListener(evento -> comprobarClienteSeleccionado());
+    cboCliente.addActionListener(evento -> pantalla.comprobarClienteSeleccionado());
     dcFechaDesembolso.setToolTipText("Fecha permitida: hoy o hasta "
         + ValidadorPrestamo.MAX_DIAS_PROGRAMACION_DESEMBOLSO + " días después.");
     revalidate();
@@ -61,6 +46,7 @@ public class FrmRegistroPrestamo extends javax.swing.JFrame
   public void setControlador(PrestamoController controlador)
   {
     this.controlador = controlador;
+    pantalla.setControlador(controlador);
   }
 
   /** El formulario requiere una sesión iniciada, por eso se abre desde el login (Principal). */
@@ -232,16 +218,12 @@ public class FrmRegistroPrestamo extends javax.swing.JFrame
     }//GEN-LAST:event_cboTipoPrestamoActionPerformed
 
     private void btnLimpiarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimpiarActionPerformed
-      limpiarFormulario();
+      pantalla.limpiarFormulario();
     }//GEN-LAST:event_btnLimpiarActionPerformed
 
     private void btnRegistrarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRegistrarActionPerformed
       controlador.registrar();
     }//GEN-LAST:event_btnRegistrarActionPerformed
-
-  // ------------------------------------------------------------------
-  // Métodos que usa PrestamoController
-  // ------------------------------------------------------------------
 
   /** Solicita los clientes recientes cuando el usuario vuelve al módulo de préstamos. */
   public void refrescarClientes()
@@ -249,260 +231,37 @@ public class FrmRegistroPrestamo extends javax.swing.JFrame
     controlador.refrescarClientes();
   }
 
-  public void cargarClientes(List<ItemCatalogo> clientes)
-  {
-    // Mantener la selección al volver del módulo Gestionar Clientes.
-    String codigoAnterior = codigoSeleccionado(cboCliente);
-    cargandoClientes = true;
-    try
-    {
-      cargarCombo(cboCliente, clientes, SELECCIONAR);
-      if (!codigoAnterior.isEmpty())
-      {
-        for (int i = 1; i < cboCliente.getItemCount(); i++)
-        {
-          if (codigoAnterior.equals(cboCliente.getItemAt(i).getCodigo()))
-          {
-            cboCliente.setSelectedIndex(i);
-            break;
-          }
-        }
-      }
-    }
-    finally
-    {
-      cargandoClientes = false;
-    }
-    comprobarClienteSeleccionado();
-  }
-
-  /** Verifica sin bloquear la ventana y avisa inmediatamente al seleccionar un cliente. */
-  private void comprobarClienteSeleccionado()
-  {
-    if (cargandoClientes || controlador == null)
-    {
-      return;
-    }
-    final long versionActual = ++versionVerificacion;
-    final String codigo = codigoSeleccionado(cboCliente);
-    if (codigo.isEmpty())
-    {
-      btnRegistrar.setEnabled(true);  // La validación de campos obligatorios sigue activa.
-      return;
-    }
-    // Evita registrar mientras se consulta la situación crediticia en SQL Server.
-    btnRegistrar.setEnabled(false);
-    new SwingWorker<String, Void>()
-    {
-      @Override
-      protected String doInBackground() throws Exception
-      {
-        return controlador.consultarRestriccionCliente(codigo);
-      }
-
-      @Override
-      protected void done()
-      {
-        // Si el usuario cambió de cliente, esta respuesta ya no corresponde.
-        if (versionActual != versionVerificacion
-            || !codigo.equals(codigoSeleccionado(cboCliente)))
-        {
-          return;
-        }
-        try
-        {
-          String advertencia = get();
-          btnRegistrar.setEnabled(advertencia == null);
-          if (advertencia != null)
-          {
-            mostrarMensaje(advertencia, "Restricción del cliente", JOptionPane.WARNING_MESSAGE);
-          }
-        }
-        catch (InterruptedException excepcion)
-        {
-          Thread.currentThread().interrupt();
-          btnRegistrar.setEnabled(false);
-          mostrarMensaje("La validación del cliente fue interrumpida.",
-              "Validación", JOptionPane.ERROR_MESSAGE);
-        }
-        catch (ExecutionException excepcion)
-        {
-          btnRegistrar.setEnabled(false);
-          mostrarMensaje("No se pudo verificar la situación crediticia del cliente. "
-              + "Intente nuevamente o seleccione el cliente otra vez.",
-              "Error de consulta", JOptionPane.ERROR_MESSAGE);
-        }
-      }
-    }.execute();
-  }
-
-  public void cargarTiposPrestamo(List<ItemCatalogo> tipos)
-  {
-    cargarCombo(cboTipoPrestamo, tipos, SELECCIONAR);
-  }
-
-  public void cargarModalidadesPago(List<ItemCatalogo> modalidades)
-  {
-    cargarCombo(cboModalidadPago, modalidades, SELECCIONAR);
-  }
-
-  public void cargarMonedas(List<ItemCatalogo> monedas)
-  {
-    cargarCombo(cboMoneda, monedas, SELECCIONAR);
-  }
-
-  public void cargarGarantias(List<ItemCatalogo> garantias)
-  {
-    cargarCombo(cboGarantia, garantias, SIN_GARANTIA);
-  }
-
-  /** Datos escritos en el formulario (las reglas las valida ValidadorPrestamo). */
-  public Prestamo obtenerPrestamoFormulario()
-  {
-    Prestamo prestamo = new Prestamo();
-    prestamo.setClienteCodigo(codigoSeleccionado(cboCliente));
-    prestamo.setTipoPrestamoCodigo(codigoSeleccionado(cboTipoPrestamo));
-    prestamo.setMontoSolicitado(leerDecimal(txtMonto.getText(), "El monto solicitado"));
-    prestamo.setPlazo(BigDecimal.valueOf(leerEntero(txtPlazo.getText())));
-    BigDecimal tea = leerDecimal(txtTea.getText(), "La TEA");
-    prestamo.setTea(tea == null ? null : tea.movePointLeft(2));      // se escribe en % (20) y se guarda 0.2000
-    prestamo.setModalidadPagoCodigo(codigoSeleccionado(cboModalidadPago));
-    prestamo.setFechaDesembolso(leerFecha(dcFechaDesembolso.getDate()));
-    prestamo.setMonedaCodigo(codigoSeleccionado(cboMoneda));
-    String garantia = codigoSeleccionado(cboGarantia);
-    prestamo.setGarantiaCodigo(garantia.isEmpty() ? null : garantia);
-    prestamo.setDescripcionDestino(txtDestino.getText());
-    prestamo.setObservaciones(txtObservaciones.getText());
-    return prestamo;
-  }
-
-  public String obtenerCodigoTipoPrestamo()
-  {
-    return codigoSeleccionado(cboTipoPrestamo);
-  }
-
-  public void mostrarCondiciones(String texto)
-  {
-    lblCondiciones.setText(texto);
-  }
-
-  public void limpiarFormulario()
-  {
-    cboCliente.setSelectedIndex(0);
-    cboTipoPrestamo.setSelectedIndex(0);
-    cboModalidadPago.setSelectedIndex(0);
-    cboMoneda.setSelectedIndex(0);
-    cboGarantia.setSelectedIndex(0);
-    txtMonto.setText("");
-    txtPlazo.setText("");
-    txtTea.setText("");
-    dcFechaDesembolso.setDate(null);
-    txtDestino.setText("");
-    txtObservaciones.setText("");
-  }
-
-  public void mostrarMensaje(String mensaje, String titulo, int tipo)
-  {
-    JOptionPane.showMessageDialog(this, mensaje, titulo, tipo);
-  }
-
-  public boolean confirmar(String mensaje, String titulo)
-  {
-    return JOptionPane.showConfirmDialog(this, mensaje, titulo,
-        JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE) == JOptionPane.YES_OPTION;
-  }
-
-  // ------------------------------------------------------------------
-  // Apoyo
-  // ------------------------------------------------------------------
-
-  private void cargarCombo(JComboBox<ItemCatalogo> combo, List<ItemCatalogo> items, ItemCatalogo marcador)
-  {
-    combo.removeAllItems();
-    combo.addItem(marcador);
-    for (ItemCatalogo item : items)
-    {
-      combo.addItem(item);
-    }
-    combo.setSelectedIndex(0);
-  }
-
-  private String codigoSeleccionado(JComboBox<ItemCatalogo> combo)
-  {
-    ItemCatalogo item = (ItemCatalogo) combo.getSelectedItem();
-    return item == null ? "" : item.getCodigo();
-  }
-
-  private LocalDate leerFecha(Date fecha)
-  {
-    return fecha == null ? null : fecha.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
-  }
-
-  private BigDecimal leerDecimal(String texto, String campo)
-  {
-    String limpio = texto.replace("%", "").trim();
-    if (limpio.isEmpty())
-    {
-      return null;
-    }
-    try
-    {
-      return new BigDecimal(limpio);
-    }
-    catch (NumberFormatException excepcion)
-    {
-      throw new IllegalArgumentException(campo + " debe ser un número válido (por ejemplo 20.5).");
-    }
-  }
-
-  private int leerEntero(String texto)
-  {
-    String limpio = texto.trim();
-    if (limpio.isEmpty())
-    {
-      return 0;
-    }
-    try
-    {
-      return Integer.parseInt(limpio);
-    }
-    catch (NumberFormatException excepcion)
-    {
-      throw new IllegalArgumentException("El plazo debe ser un número entero de cuotas.");
-    }
-  }
-
     // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JButton btnLimpiar;
-    private javax.swing.JButton btnRegistrar;
-    private javax.swing.JComboBox<sistemaprestamo.modelo.ItemCatalogo> cboCliente;
-    private javax.swing.JComboBox<sistemaprestamo.modelo.ItemCatalogo> cboGarantia;
-    private javax.swing.JComboBox<sistemaprestamo.modelo.ItemCatalogo> cboModalidadPago;
-    private javax.swing.JComboBox<sistemaprestamo.modelo.ItemCatalogo> cboMoneda;
-    private javax.swing.JComboBox<sistemaprestamo.modelo.ItemCatalogo> cboTipoPrestamo;
-    private com.toedter.calendar.JDateChooser dcFechaDesembolso;
-    private javax.swing.JPanel panelPrincipal;
-    private javax.swing.JScrollPane scrollObservaciones;
-    private javax.swing.JLabel lblCliente;
-    private javax.swing.JLabel lblCondiciones;
-    private javax.swing.JLabel lblDestino;
-    private javax.swing.JLabel lblFechaDesembolso;
-    private javax.swing.JLabel lblGarantia;
-    private javax.swing.JLabel lblModalidadPago;
-    private javax.swing.JLabel lblMoneda;
-    private javax.swing.JLabel lblMonto;
-    private javax.swing.JLabel lblObservaciones;
-    private javax.swing.JLabel lblPlazo;
-    private javax.swing.JLabel lblSubtitulo;
-    private javax.swing.JLabel lblTea;
-    private javax.swing.JLabel lblTipoPrestamo;
-    private javax.swing.JLabel lblTitulo;
-    private javax.swing.JPanel panelDatos;
-    private javax.swing.JPanel panelHeader;
-    private javax.swing.JTextField txtDestino;
-    private javax.swing.JTextField txtMonto;
-    private javax.swing.JTextArea txtObservaciones;
-    private javax.swing.JTextField txtPlazo;
-    private javax.swing.JTextField txtTea;
+    javax.swing.JButton btnLimpiar;
+    javax.swing.JButton btnRegistrar;
+    javax.swing.JComboBox<sistemaprestamo.modelo.ItemCatalogo> cboCliente;
+    javax.swing.JComboBox<sistemaprestamo.modelo.ItemCatalogo> cboGarantia;
+    javax.swing.JComboBox<sistemaprestamo.modelo.ItemCatalogo> cboModalidadPago;
+    javax.swing.JComboBox<sistemaprestamo.modelo.ItemCatalogo> cboMoneda;
+    javax.swing.JComboBox<sistemaprestamo.modelo.ItemCatalogo> cboTipoPrestamo;
+    com.toedter.calendar.JDateChooser dcFechaDesembolso;
+    javax.swing.JPanel panelPrincipal;
+    javax.swing.JScrollPane scrollObservaciones;
+    javax.swing.JLabel lblCliente;
+    javax.swing.JLabel lblCondiciones;
+    javax.swing.JLabel lblDestino;
+    javax.swing.JLabel lblFechaDesembolso;
+    javax.swing.JLabel lblGarantia;
+    javax.swing.JLabel lblModalidadPago;
+    javax.swing.JLabel lblMoneda;
+    javax.swing.JLabel lblMonto;
+    javax.swing.JLabel lblObservaciones;
+    javax.swing.JLabel lblPlazo;
+    javax.swing.JLabel lblSubtitulo;
+    javax.swing.JLabel lblTea;
+    javax.swing.JLabel lblTipoPrestamo;
+    javax.swing.JLabel lblTitulo;
+    javax.swing.JPanel panelDatos;
+    javax.swing.JPanel panelHeader;
+    javax.swing.JTextField txtDestino;
+    javax.swing.JTextField txtMonto;
+    javax.swing.JTextArea txtObservaciones;
+    javax.swing.JTextField txtPlazo;
+    javax.swing.JTextField txtTea;
     // End of variables declaration//GEN-END:variables
 }
