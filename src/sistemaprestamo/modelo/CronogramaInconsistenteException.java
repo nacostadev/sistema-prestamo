@@ -1,8 +1,10 @@
 package sistemaprestamo.modelo;
 
-public class CronogramaInconsistenteException extends IllegalArgumentException {
+public class CronogramaInconsistenteException extends IllegalArgumentException
+{
 
-    public CronogramaInconsistenteException(String mensaje) {
-        super(mensaje);
-    }
+  public CronogramaInconsistenteException(String mensaje)
+  {
+    super(mensaje);
+  }
 }

@@ -4,22 +4,27 @@ package sistemaprestamo.modelo;
  * Guarda al Analista de Crédito que inició sesión.
  * Los controladores consultan esta clase antes de registrar, modificar o desactivar.
  */
-public final class Sesion {
+public final class Sesion
+{
 
-    private static Usuario usuarioActual;
+  private static Usuario usuarioActual;
 
-    private Sesion() {
-    }
+  private Sesion()
+  {
+  }
 
-    public static void iniciar(Usuario usuario) {
-        usuarioActual = usuario;
-    }
+  public static void iniciar(Usuario usuario)
+  {
+    usuarioActual = usuario;
+  }
 
-    public static Usuario getUsuario() {
-        return usuarioActual;
-    }
+  public static Usuario getUsuario()
+  {
+    return usuarioActual;
+  }
 
-    public static void cerrar() {
-        usuarioActual = null;
-    }
+  public static void cerrar()
+  {
+    usuarioActual = null;
+  }
 }

@@ -353,32 +353,24 @@ public class Cliente
   String obtenerCamposObligatoriosFaltantes()
   {
     List<String> faltantes = new ArrayList<>();
-    agregarSiVacio(faltantes, tipoDocumentoCodigo, "tipo de documento");
-    agregarSiVacio(faltantes, numeroDocumento, "número de documento");
-    agregarSiVacio(faltantes, nombres, "nombres");
-    agregarSiVacio(faltantes, apellidos, "apellidos");
+    CamposObligatorios.agregarSiVacio(faltantes, tipoDocumentoCodigo, "tipo de documento");
+    CamposObligatorios.agregarSiVacio(faltantes, numeroDocumento, "número de documento");
+    CamposObligatorios.agregarSiVacio(faltantes, nombres, "nombres");
+    CamposObligatorios.agregarSiVacio(faltantes, apellidos, "apellidos");
     if (fechaNacimiento == null)
     {
       faltantes.add("fecha de nacimiento");
     }
-    agregarSiVacio(faltantes, estadoCivilCodigo, "estado civil");
-    agregarSiVacio(faltantes, direccion, "dirección");
-    agregarSiVacio(faltantes, telefono, "teléfono");
-    agregarSiVacio(faltantes, correo, "correo electrónico");
-    agregarSiVacio(faltantes, condicionLaboral, "condición laboral");
+    CamposObligatorios.agregarSiVacio(faltantes, estadoCivilCodigo, "estado civil");
+    CamposObligatorios.agregarSiVacio(faltantes, direccion, "dirección");
+    CamposObligatorios.agregarSiVacio(faltantes, telefono, "teléfono");
+    CamposObligatorios.agregarSiVacio(faltantes, correo, "correo electrónico");
+    CamposObligatorios.agregarSiVacio(faltantes, condicionLaboral, "condición laboral");
     if (nivelIngresos == null)
     {
       faltantes.add("nivel de ingresos");
     }
     return String.join(", ", faltantes);
-  }
-
-  private void agregarSiVacio(List<String> faltantes, String valor, String campo)
-  {
-    if (valor == null || valor.trim().isEmpty())
-    {
-      faltantes.add(campo);
-    }
   }
 
   void quitarEspacios()

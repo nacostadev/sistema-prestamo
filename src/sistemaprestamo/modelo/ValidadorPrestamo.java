@@ -259,8 +259,8 @@ public final class ValidadorPrestamo
   {
     List<String> faltantes = new ArrayList<>();
 
-    agregarSiVacio(faltantes, prestamo.getClienteCodigo(), "cliente");
-    agregarSiVacio(faltantes, prestamo.getTipoPrestamoCodigo(), "tipo de préstamo");
+    CamposObligatorios.agregarSiVacio(faltantes, prestamo.getClienteCodigo(), "cliente");
+    CamposObligatorios.agregarSiVacio(faltantes, prestamo.getTipoPrestamoCodigo(), "tipo de préstamo");
 
     if (prestamo.getMontoSolicitado() == null)
     {
@@ -277,14 +277,14 @@ public final class ValidadorPrestamo
       faltantes.add("TEA");
     }
 
-    agregarSiVacio(faltantes, prestamo.getModalidadPagoCodigo(), "modalidad de pago");
+    CamposObligatorios.agregarSiVacio(faltantes, prestamo.getModalidadPagoCodigo(), "modalidad de pago");
 
     if (prestamo.getFechaDesembolso() == null)
     {
       faltantes.add("fecha de desembolso");
     }
 
-    agregarSiVacio(faltantes, prestamo.getMonedaCodigo(), "moneda");
+    CamposObligatorios.agregarSiVacio(faltantes, prestamo.getMonedaCodigo(), "moneda");
 
     if (!faltantes.isEmpty())
     {
@@ -311,18 +311,6 @@ public final class ValidadorPrestamo
         .multiply(CIEN)
         .stripTrailingZeros()
         .toPlainString() + " %";
-  }
-
-  private static void agregarSiVacio(
-      List<String> faltantes,
-      String valor,
-      String campo)
-  {
-
-    if (valor == null || valor.trim().isEmpty())
-    {
-      faltantes.add(campo);
-    }
   }
 
   private static void validarLongitud(String valor, String campo)
