@@ -4,17 +4,11 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * Entidad préstamo financiero (HU-02 / HU-03): solo datos y consultas de estado.
+ * Préstamo financiero: datos y consultas de estado.
  *
- * <p>Las reglas que antes vivían en esta clase se separaron por responsabilidad (CS-01, SO-01,
- * GR-04 del informe de análisis):
- * <ul>
- *   <li>{@link ValidadorPrestamo}: validaciones del registro (RN-02, RN-04, RN-05, RN-08) y de
- *       los datos para generar el cronograma (CP04 a CP08).</li>
- *   <li>{@link ElegibilidadCliente}: situación del cliente (RN-01 y RN-06).</li>
- *   <li>{@link CalculadoraCuotaFrancesa}: TEM, cuota fija y cronograma (método francés).</li>
- *   <li>{@link NombresPrestamo}: textos descriptivos de los códigos para mostrarlos.</li>
- * </ul>
+ * <p>Las validaciones están en {@link ValidadorPrestamo}, la situación del cliente en
+ * {@link ElegibilidadCliente}, el cálculo de cuotas en {@link CalculadoraCuotaFrancesa} y los
+ * textos descriptivos de los códigos en {@link NombresPrestamo}.
  */
 public class Prestamo
 {
@@ -59,8 +53,6 @@ public class Prestamo
   {
     return nombres;
   }
-
-  // GETTERS Y SETTERS
 
   public String getCodigo()
   {

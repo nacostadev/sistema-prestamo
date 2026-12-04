@@ -5,8 +5,7 @@ package sistemaprestamo.modelo;
  * del tipo de préstamo y de la modalidad de pago, y símbolo de la moneda.
  *
  * <p>No intervienen en ninguna regla de negocio; PrestamoDAO los obtiene de los JOIN con los
- * catálogos y la vista los usa para mostrar el préstamo. Se separaron de Prestamo al dividir
- * la clase (regla de Sonar "Classes should not have too many methods").
+ * catálogos y la vista los usa para mostrar el préstamo.
  */
 public class NombresPrestamo
 {

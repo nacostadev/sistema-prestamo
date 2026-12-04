@@ -5,8 +5,7 @@ import java.math.MathContext;
 import java.math.RoundingMode;
 
 /**
- * Cálculo financiero del método francés (HU-03), extraído de Prestamo según la
- * recomendación R8 del informe de análisis: TEM, cuota fija, interés y cronograma.
+ * Método francés: TEM, cuota fija, interés mensual y cronograma de pagos.
  */
 public final class CalculadoraCuotaFrancesa
 {
@@ -117,13 +116,11 @@ public final class CalculadoraCuotaFrancesa
   }
 
   /**
-   * Genera el cronograma de pagos.
-   * CP02, CP03, CP09 y CP10.
+   * Genera el cronograma de pagos. La última cuota se ajusta para que el saldo termine en cero.
    */
   public static Cronograma generarCronograma(Prestamo prestamo)
   {
 
-    // Validar los datos del préstamo.
     ValidadorPrestamo.validarPuedeGenerarCronograma(prestamo);
 
     Cronograma cronograma = new Cronograma(prestamo);
@@ -174,7 +171,6 @@ public final class CalculadoraCuotaFrancesa
       saldo = saldoPendiente;
     }
 
-    // CP10: impedir cronogramas inconsistentes.
     cronograma.validarConsistencia();
 
     return cronograma;

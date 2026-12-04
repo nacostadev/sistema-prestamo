@@ -80,8 +80,6 @@ public class Usuario {
         return ESTADO_ACTIVO.equals(estado);
     }
 
-    // REGLAS DE NEGOCIO
-
     public static Usuario iniciarSesion(String nombreIngresado, String claveIngresada,
                                         Usuario usuarioRegistrado,
                                         BiPredicate<String, String> verificadorClave) {
@@ -106,7 +104,7 @@ public class Usuario {
         }
     }
 
-    /** RN-07: sesión vigente de un usuario activo asociado a un analista. */
+    /** Exige una sesión iniciada por un usuario activo asociado a un analista. */
     public static void validarSesionAutorizada(Usuario usuarioEnSesion) {
         validarSesionIniciada(usuarioEnSesion);
         if (!usuarioEnSesion.estaActivo()

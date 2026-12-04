@@ -3,7 +3,7 @@ package sistemaprestamo.modelo;
 import java.util.List;
 
 /**
- * Situación del cliente frente a un préstamo nuevo (HU-02 RN-01 y RN-06), extraída de Prestamo.
+ * Situación del cliente frente a un préstamo nuevo: cliente activo, sin mora y sin préstamo vigente.
  *
  * <p>La usan PrestamoController (antes de registrar) y PrestamoDAO (otra vez dentro de la
  * transacción de registro).

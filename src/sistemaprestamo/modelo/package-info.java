@@ -1,5 +1,5 @@
 /**
- * Entidades y reglas de negocio de las HU-01, HU-02 y HU-03.
+ * Entidades y reglas de negocio del sistema de préstamos.
  *
  * <p>Incluye las entidades (Cliente, Prestamo, Cronograma, DetalleCronograma, Usuario),
  * las reglas separadas de Prestamo (ValidadorPrestamo, ElegibilidadCliente,

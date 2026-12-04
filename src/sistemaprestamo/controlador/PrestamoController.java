@@ -23,11 +23,11 @@ import sistemaprestamo.persistencia.UsuarioDAO;
 import sistemaprestamo.vista.FrmRegistroPrestamo;
 
 /**
- * Coordina el registro de préstamos financieros (HU-02). Las reglas de negocio están en la
- * clase Prestamo; aquí solo se ordenan los pasos y se consulta la base de datos. La vista
- * (FrmRegistroPrestamo) decide qué mensaje mostrar según la excepción que se lance:
- * MontoInvalidoException (CA-04), IllegalArgumentException (CA-03, CA-05, CA-06) o
- * IllegalStateException / SQLException (CA-07).
+ * Coordina el registro de préstamos financieros. Las reglas de negocio están en el modelo
+ * (ValidadorPrestamo y ElegibilidadCliente); aquí solo se ordenan los pasos y se consulta la
+ * base de datos. El mensaje que se muestra depende de la excepción: MontoInvalidoException es
+ * un error del monto, IllegalArgumentException una advertencia de validación, e
+ * IllegalStateException o SQLException un error de base de datos.
  */
 public class PrestamoController
 {
@@ -65,9 +65,7 @@ public class PrestamoController
     this.usuarioDAO = usuarioDAO;
   }
 
-  // ---- Datos del formulario (CA-01) ----
-
-  /** Tipos de préstamo con su plazo, TEA y límites de monto (RN-04 y RN-05). */
+  /** Tipos de préstamo con su plazo, TEA y límites de monto. */
   public List<TipoPrestamo> listarTiposPrestamo()
   {
     return prestamoDAO.listarTiposPrestamo();
@@ -88,8 +86,6 @@ public class PrestamoController
     return catalogoDAO.listarGarantias();
   }
 
-  // ---- Cliente (RN-01 y RN-06) ----
-
   /** Cliente con ese número de documento, o null si no está registrado. */
   public Cliente buscarClientePorDocumento(String numeroDocumento) throws SQLException
   {
@@ -97,7 +93,7 @@ public class PrestamoController
     return encontrados.isEmpty() ? null : encontrados.get(0);
   }
 
-  /** True si el cliente tiene algún préstamo moroso o en incumplimiento (RN-06). */
+  /** True si el cliente tiene algún préstamo moroso o en incumplimiento. */
   public boolean tieneMora(Cliente cliente)
   {
     for (Prestamo existente : prestamoDAO.listarPorCliente(cliente.getCodigo()))
@@ -122,10 +118,8 @@ public class PrestamoController
         prestamoDAO.listarPorCliente(codigoCliente));
   }
 
-  // ---- Registro (CA-02) ----
-
   /**
-   * Valida todas las reglas de la HU-02 y guarda el préstamo como Vigente.
+   * Valida todas las reglas del registro y guarda el préstamo como Vigente.
    *
    * @return el código del préstamo registrado
    * @throws MontoInvalidoException (subclase de IllegalArgumentException) si el monto está fuera de la política
@@ -136,25 +130,25 @@ public class PrestamoController
   public String registrar(Prestamo prestamo) throws SQLException
   {
     Usuario usuario = Sesion.getUsuario();
-    Usuario.validarSesionAutorizada(usuario);                                // RN-07
+    Usuario.validarSesionAutorizada(usuario);
     if (!usuarioDAO.estaAutorizado(usuario))
     {
       throw new IllegalArgumentException(
           "El usuario ya no está activo o no está autorizado como Analista de Crédito.");
     }
-    ValidadorPrestamo.validar(prestamo, LocalDate.now());                     // RN-02 (CA-05)
+    ValidadorPrestamo.validar(prestamo, LocalDate.now());
 
     Cliente cliente = clienteDAO.buscarPorCodigo(prestamo.getClienteCodigo());
-    ElegibilidadCliente.validarCliente(cliente,                               // RN-01 y RN-06 (CA-03)
+    ElegibilidadCliente.validarCliente(cliente,
         prestamoDAO.listarPorCliente(prestamo.getClienteCodigo()));
 
     TipoPrestamo tipo = prestamoDAO.buscarTipoPrestamo(prestamo.getTipoPrestamoCodigo());
-    ValidadorPrestamo.validarCondiciones(prestamo, tipo);                     // RN-04 y RN-05 (CA-04, CA-06)
+    ValidadorPrestamo.validarCondiciones(prestamo, tipo);
 
-    return prestamoDAO.registrar(prestamo);                                   // CA-02
+    return prestamoDAO.registrar(prestamo);
   }
 
-  /** HU-02 CA-01 / HU-03 CA-01: muestra el formulario con los datos de la base de datos. */
+  /** Carga en el formulario los clientes y catálogos de la base de datos. */
   public void iniciar()
   {
     try
@@ -191,9 +185,7 @@ public class PrestamoController
     vista.mostrarCondiciones("Seleccione un tipo de préstamo para ver el plazo, la TEA y el monto permitidos.");
   }
 
-  // ------------------------------------------------------------------
-  // HU-02: Registrar préstamo financiero
-  // ------------------------------------------------------------------
+  /** Registra el préstamo del formulario y muestra el resultado. */
   public void registrar()
   {
     try
@@ -206,17 +198,14 @@ public class PrestamoController
     }
     catch (MontoInvalidoException excepcion)
     {
-      // CA-04: mensaje de ERROR indicando que el monto no es válido
       vista.mostrarMensaje(excepcion.getMessage(), "Monto no válido", JOptionPane.ERROR_MESSAGE);
     }
     catch (IllegalArgumentException excepcion)
     {
-      // CA-03, CA-05 y CA-06: mensaje de ADVERTENCIA y no se registra
       vista.mostrarMensaje(excepcion.getMessage(), "Validación", JOptionPane.WARNING_MESSAGE);
     }
     catch (IllegalStateException | SQLException excepcion)
     {
-      // CA-07: error durante la transacción
       vista.mostrarMensaje("No fue posible registrar el préstamo financiero. Detalle: " + excepcion.getMessage(),
           "Error de base de datos", JOptionPane.ERROR_MESSAGE);
     }
@@ -236,7 +225,6 @@ public class PrestamoController
     }
   }
 
-  // ------------------------------------------------------------------
   private void cargarTodosLosClientes() throws SQLException
   {
     List<ItemCatalogo> clientes = new ArrayList<>();

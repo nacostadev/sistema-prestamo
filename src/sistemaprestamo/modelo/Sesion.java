@@ -1,7 +1,7 @@
 package sistemaprestamo.modelo;
 
 /**
- * Guarda al Analista de Crédito que inició sesión (HU-01 RN-07).
+ * Guarda al Analista de Crédito que inició sesión.
  * Los controladores consultan esta clase antes de registrar, modificar o desactivar.
  */
 public final class Sesion {

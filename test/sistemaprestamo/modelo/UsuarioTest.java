@@ -3,7 +3,7 @@ package sistemaprestamo.modelo;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-/** Pruebas del login (HU-01 RN-07). El verificador de clave se simula comparando textos. */
+/** Pruebas del inicio de sesión. El verificador de clave se simula comparando textos. */
 public class UsuarioTest {
 
     private Usuario crearUsuario(String estado) {
@@ -58,7 +58,7 @@ public class UsuarioTest {
         Usuario.validarSesionIniciada(null);
     }
 
-    // ---- Cobertura: datos del usuario ----
+    // ---- Datos del usuario ----
 
     @Test
     public void testGettersYSetters() {
@@ -84,7 +84,7 @@ public class UsuarioTest {
         assertFalse("Sin estado el usuario no está activo", new Usuario().estaActivo());
     }
 
-    // ---- Cobertura: ramas de iniciarSesion ----
+    // ---- Ramas de iniciarSesion ----
 
     private void esperaMensaje(String esperado, Runnable accion) {
         IllegalArgumentException error = assertThrows("Debe rechazar el inicio de sesión",
@@ -129,7 +129,7 @@ public class UsuarioTest {
                 Usuario.iniciarSesion("  nacosta ", "Prueba2026!", usuario, this::verificar));
     }
 
-    // ---- Cobertura: RN-07 validarSesionAutorizada ----
+    // ---- validarSesionAutorizada ----
 
     @Test
     public void testValidarSesionAutorizadaCorrecta() {

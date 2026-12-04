@@ -11,7 +11,7 @@ import sistemaprestamo.vista.FrmLogin;
 import sistemaprestamo.vista.FrmMenuOpcion;
 
 /**
- * Coordina el inicio de sesión del Analista de Crédito (HU-01 RN-07).
+ * Coordina el inicio de sesión del Analista de Crédito.
  * Las reglas (campos vacíos, credenciales, usuario inactivo) están en Usuario.iniciarSesion.
  */
 public class LoginController

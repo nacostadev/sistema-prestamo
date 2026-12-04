@@ -16,7 +16,7 @@ import sistemaprestamo.modelo.TipoPrestamo;
 import sistemaprestamo.modelo.ValidadorPrestamo;
 
 /**
- * Acceso a datos de préstamos (HU-02 / HU-03).
+ * Acceso a datos de préstamos.
  *
  * <p>No propaga excepciones verificadas: un {@link SQLException} se traduce a
  * {@link IllegalStateException} conservando el mensaje y la causa original.
@@ -96,7 +96,7 @@ public class PrestamoDAO
   private static final String SQL_LISTAR_POR_CLIENTE =
       SQL_CONSULTAR + "WHERE p.ClientesCodigo = ? ORDER BY p.PrestamosCodigo";
 
-  /** Tipos de préstamo con su plazo, TEA (RN-05) y los límites de monto de su política crediticia (RN-04). */
+  /** Tipos de préstamo con su plazo, TEA y los límites de monto de su política crediticia. */
   private static final String SQL_TIPOS_PRESTAMO =
       "SELECT t.TiposPrestamoCodigo, t.TiposPrestamoNombre, "
       + "t.TiposPrestamoPlazoMinimo, t.TiposPrestamoPlazoMaximo, "
@@ -120,12 +120,12 @@ public class PrestamoDAO
    * Registra el préstamo como Vigente dentro de una transacción.
    *
    * @return el código asignado al préstamo
-   * @throws IllegalArgumentException si no se cumple una regla de negocio (RN-06, RN-08)
-   * @throws IllegalStateException si ocurre un error de base de datos (CA-07)
+   * @throws IllegalArgumentException si no se cumple una regla de negocio
+   * @throws IllegalStateException si ocurre un error de base de datos
    */
   public String registrar(Prestamo prestamo)
   {
-    // RN-08: también bloquear inserciones que no pasen por PrestamoController.
+    // La fecha se valida también aquí para no depender de que el registro pase por el controlador.
     ValidadorPrestamo.validarFechaDesembolso(prestamo, LocalDate.now());
 
     try (Connection conexion = Conexion.getConnection())
@@ -153,7 +153,7 @@ public class PrestamoDAO
       String codigo = Conexion.siguienteCodigo(
           conexion, SQL_MAXIMO_CODIGO, PREFIJO_CODIGO, CIFRAS_CODIGO);
 
-      // RN-08: última verificación antes del INSERT, también si cambió el día.
+      // Última verificación antes del INSERT, por si cambió el día durante el registro.
       ValidadorPrestamo.validarFechaDesembolso(prestamo, LocalDate.now());
       insertar(conexion, prestamo, codigo);
 

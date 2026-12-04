@@ -26,7 +26,7 @@ public class ClienteDAO
   private static final String SQL_ESTADOS_PRESTAMOS =
       "SELECT EstadosPrestamoCodigo FROM Prestamo.Prestamos WHERE ClientesCodigo = ?";
 
-  // RN-06 (HU-02): solo excluye préstamos en morosidad o incumplimiento.
+  // Solo excluye clientes con préstamos en morosidad o incumplimiento.
   // Se consulta de forma global para evitar una consulta por cada cliente (N+1).
   private static final String SQL_CLIENTES_CON_MOROSIDAD =
       "SELECT DISTINCT p.ClientesCodigo "
@@ -90,8 +90,8 @@ public class ClienteDAO
   }
 
   /**
-   * Clientes habilitados para registrar préstamos (HU-02 RN-01 y RN-06).
-   * No modifica listar(...), que sigue devolviendo a todos en Gestionar Clientes.
+   * Clientes habilitados para registrar préstamos: activos y sin morosidad ni incumplimiento.
+   * listar(...) sigue devolviendo a todos los clientes.
    * Los clientes con préstamos Vigentes y al día siguen estando habilitados.
    */
   public List<Cliente> listarHabilitadosParaPrestamo() throws SQLException

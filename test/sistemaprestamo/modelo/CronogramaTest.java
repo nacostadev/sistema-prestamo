@@ -406,7 +406,7 @@ public class CronogramaTest {
     }
 
     // =====================================================
-    // NUEVAS VALIDACIONES DE CONSISTENCIA
+    // VALIDACIONES DE CONSISTENCIA DE LAS CUOTAS
     // =====================================================
 
     @Test
@@ -564,7 +564,7 @@ public class CronogramaTest {
     }
 
     // =====================================================
-    // CP10: IMPEDIR EL GUARDADO DE CÁLCULOS INCONSISTENTES
+    // IMPEDIR EL GUARDADO DE CÁLCULOS INCONSISTENTES
     // =====================================================
 
     @Test
@@ -624,7 +624,7 @@ public class CronogramaTest {
     }
 
     // =====================================================
-    // COBERTURA: DATOS Y TOTALES DEL CRONOGRAMA
+    // DATOS Y TOTALES DEL CRONOGRAMA
     // =====================================================
 
     private void assertErrorConsistencia(Cronograma cronograma, String esperado) {
@@ -683,7 +683,7 @@ public class CronogramaTest {
     }
 
     // =====================================================
-    // COBERTURA: DATOS DEL PRÉSTAMO NO VÁLIDOS PARA VALIDAR
+    // DATOS DEL PRÉSTAMO NO VÁLIDOS PARA VALIDAR
     // =====================================================
 
     @Test
@@ -731,7 +731,7 @@ public class CronogramaTest {
     }
 
     // =====================================================
-    // COBERTURA: IMPORTES NO VÁLIDOS EN UNA CUOTA
+    // IMPORTES NO VÁLIDOS EN UNA CUOTA
     // =====================================================
 
     private DetalleCronograma cuotaConImportes(
@@ -796,7 +796,7 @@ public class CronogramaTest {
     }
 
     // =====================================================
-    // COBERTURA: CALCULADORA DE CUOTA FRANCESA
+    // CALCULADORA DE CUOTA FRANCESA
     // =====================================================
 
     @Test

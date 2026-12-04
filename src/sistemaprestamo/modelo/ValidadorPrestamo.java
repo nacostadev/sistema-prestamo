@@ -7,13 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Reglas de validación de un {@link Prestamo}, extraídas de la clase Prestamo.
- *
- * <ul>
- *   <li>HU-02: campos obligatorios y normalización (RN-02), fecha de desembolso (RN-08),
- *       política crediticia de monto (RN-04), plazo y TEA del tipo de préstamo (RN-05).</li>
- *   <li>HU-03: datos necesarios para generar el cronograma (CP04 a CP08).</li>
- * </ul>
+ * Validaciones de un {@link Prestamo}: datos del registro, condiciones del tipo de préstamo
+ * y datos necesarios para generar el cronograma.
  *
  * <p>Las reglas que dependen de la fecha actual la reciben como parámetro: quien llama
  * (controlador o DAO) decide qué día es hoy, y las pruebas no dependen del reloj del sistema.
@@ -21,7 +16,7 @@ import java.util.List;
 public final class ValidadorPrestamo
 {
 
-  /** RN-08 (propuesta): días que se permite programar un desembolso nuevo. */
+  /** Días que se permite programar un desembolso a partir de hoy. */
   public static final int MAX_DIAS_PROGRAMACION_DESEMBOLSO = 30;
 
   public static final String MENSAJE_PLAZO_ENTERO =
@@ -44,14 +39,11 @@ public final class ValidadorPrestamo
     // Clase de utilidades: no se instancia.
   }
 
-  // HU-02: REGISTRO DEL PRÉSTAMO
-
-  /** Valida los datos del formulario de registro (RN-02, RN-03, RN-08). */
+  /** Valida los datos del formulario de registro. */
   public static void validar(Prestamo prestamo, LocalDate fechaActual)
   {
     exigirCamposObligatorios(prestamo);
 
-    // RN-08: evitar registrar desembolsos con fechas pasadas o demasiado futuras.
     validarFechaDesembolso(prestamo, fechaActual);
 
     if (!prestamo.tienePlazoEntero())
@@ -59,7 +51,7 @@ public final class ValidadorPrestamo
       throw new IllegalArgumentException(MENSAJE_PLAZO_ENTERO);
     }
 
-    // RN-02: normalizar antes de validar, para que un importe positivo que redondea
+    // Se normaliza antes de validar para que un importe positivo que redondea
     // a cero (por ejemplo 0.001 con 2 decimales) no se acepte como válido.
     normalizarImportes(prestamo);
     exigirImportesPositivos(prestamo);
@@ -68,7 +60,7 @@ public final class ValidadorPrestamo
     validarLongitud(prestamo.getDescripcionDestino(), "descripción del destino del crédito");
   }
 
-  /** RN-08: la fecha de desembolso va de hoy hasta {@value #MAX_DIAS_PROGRAMACION_DESEMBOLSO} días después. */
+  /** La fecha de desembolso va de hoy hasta {@value #MAX_DIAS_PROGRAMACION_DESEMBOLSO} días después. */
   public static void validarFechaDesembolso(Prestamo prestamo, LocalDate fechaActual)
   {
     LocalDate fechaDesembolso = prestamo.getFechaDesembolso();
@@ -97,14 +89,14 @@ public final class ValidadorPrestamo
     }
   }
 
-  /** RN-05 y RN-04: primero plazo y TEA, después el monto. */
+  /** Primero valida plazo y TEA, después el monto. */
   public static void validarCondiciones(Prestamo prestamo, TipoPrestamo tipo)
   {
     validarPlazoYTasa(prestamo, tipo);
     validarMonto(prestamo, tipo);
   }
 
-  /** RN-04: el monto debe estar dentro de la política crediticia del tipo de préstamo. */
+  /** El monto debe estar dentro de la política crediticia del tipo de préstamo. */
   public static void validarMonto(Prestamo prestamo, TipoPrestamo tipo)
   {
 
@@ -128,7 +120,7 @@ public final class ValidadorPrestamo
     }
   }
 
-  /** RN-05: plazo y TEA dentro de los límites del tipo de préstamo. */
+  /** Plazo y TEA dentro de los límites del tipo de préstamo. */
   public static void validarPlazoYTasa(Prestamo prestamo, TipoPrestamo tipo)
   {
 
@@ -183,16 +175,10 @@ public final class ValidadorPrestamo
         && tea.compareTo(tipo.getTasaMaxima()) <= 0;
   }
 
-  // HU-03: GENERAR CRONOGRAMA DE PAGOS
-
-  /**
-   * Valida los datos necesarios para generar el cronograma.
-   * CP04, CP05, CP06, CP07 y CP08.
-   */
+  /** Valida los datos necesarios para generar el cronograma. */
   public static void validarPuedeGenerarCronograma(Prestamo prestamo)
   {
 
-    // CP04: préstamo no vigente.
     if (!prestamo.estaVigente())
     {
       throw new IllegalArgumentException(
@@ -200,7 +186,6 @@ public final class ValidadorPrestamo
           + "de un préstamo vigente.");
     }
 
-    // CP08: datos obligatorios vacíos.
     List<String> faltantes = new ArrayList<>();
 
     if (prestamo.getMontoSolicitado() == null)
@@ -231,13 +216,11 @@ public final class ValidadorPrestamo
           + ". No se generó el cronograma.");
     }
 
-    // CP06: plazo decimal.
     if (!prestamo.tienePlazoEntero())
     {
       throw new IllegalArgumentException(MENSAJE_PLAZO_ENTERO);
     }
 
-    // CP05 y CP07: valores iguales o menores a cero.
     if (prestamo.getMontoSolicitado().signum() <= 0
         || prestamo.getPlazo().signum() <= 0
         || prestamo.getTea().signum() <= 0)
@@ -249,8 +232,6 @@ public final class ValidadorPrestamo
           + "No se generó el cronograma.");
     }
   }
-
-  // MÉTODOS AUXILIARES
 
   /** Redondea el monto a 2 decimales y la TEA a 4, según la política del producto. */
   private static void normalizarImportes(Prestamo prestamo)

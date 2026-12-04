@@ -61,7 +61,7 @@ public class CronogramaDAO
           + "No se guardó el cronograma.");
     }
 
-    // CP10: validar antes de conectarse a SQL Server.
+    // Se valida antes de abrir la conexión para no tocar la base de datos con datos inválidos.
     cronograma.validarConsistencia();
 
     try (Connection conexion = Conexion.getConnection())
@@ -73,7 +73,6 @@ public class CronogramaDAO
       try
       {
 
-        // Generar código del cronograma.
         String codigoCronograma =
             Conexion.siguienteCodigo(
                 conexion,
@@ -81,19 +80,16 @@ public class CronogramaDAO
                 "CR",
                 4);
 
-        // Registrar cabecera.
         insertarCabecera(
             conexion,
             codigoCronograma,
             cronograma.getPrestamo().getCodigo());
 
-        // Registrar todas las cuotas.
         insertarDetalle(
             conexion,
             codigoCronograma,
             cronograma);
 
-        // Confirmar transacción.
         conexion.commit();
 
         cronograma.setCodigo(codigoCronograma);
@@ -111,7 +107,6 @@ public class CronogramaDAO
     catch (SQLException excepcion)
     {
 
-      // Validar duplicidad de registros.
       if (excepcion.getErrorCode()
           == ERROR_VALOR_DUPLICADO)
       {
@@ -203,9 +198,6 @@ public class CronogramaDAO
             cuotas);
   }
 
-  /**
-   * Registra la cabecera del cronograma.
-   */
   private void insertarCabecera(
       Connection conexion,
       String codigoCronograma,
@@ -224,9 +216,6 @@ public class CronogramaDAO
     }
   }
 
-  /**
-   * Registra todas las cuotas del cronograma.
-   */
   private void insertarDetalle(
       Connection conexion,
       String codigoCronograma,

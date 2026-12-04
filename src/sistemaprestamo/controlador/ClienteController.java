@@ -30,7 +30,7 @@ public class ClienteController {
 
     public void registrar() {
         try {
-            Usuario.validarSesionIniciada(Sesion.getUsuario()); // HU-01 RN-07
+            Usuario.validarSesionIniciada(Sesion.getUsuario());
             Cliente cliente = vista.obtenerClienteFormulario();
             cliente.validar();
             cliente.validarDocumentoUnico(clienteDAO.buscarPorDocumento(cliente.getNumeroDocumento()));
@@ -49,7 +49,7 @@ public class ClienteController {
 
     public void actualizar() {
         try {
-            Usuario.validarSesionIniciada(Sesion.getUsuario()); // HU-01 RN-07
+            Usuario.validarSesionIniciada(Sesion.getUsuario());
             Cliente cliente = vista.obtenerClienteFormulario();
             if (cliente.getCodigo().isEmpty()) {
                 throw new IllegalArgumentException("Seleccione un cliente de la lista antes de actualizarlo.");
@@ -72,7 +72,7 @@ public class ClienteController {
 
     public void desactivar(Cliente seleccionado) {
         try {
-            Usuario.validarSesionIniciada(Sesion.getUsuario()); // HU-01 RN-07
+            Usuario.validarSesionIniciada(Sesion.getUsuario());
             String codigo = seleccionado.getCodigo();
             Cliente cliente = clienteDAO.buscarPorCodigo(codigo);
             Cliente.validarRegistrado(cliente);

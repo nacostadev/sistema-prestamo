@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
- */
 package sistemaprestamo.vista;
 
 /**
@@ -18,9 +14,6 @@ public class FrmLogin extends javax.swing.JFrame {
     private sistemaprestamo.controlador.LoginController controlador;
     private boolean claveVisible = false;
 
-    /**
-     * Creates new form FrmClientes
-     */
 public FrmLogin() {
     initComponents();
 
@@ -254,7 +247,6 @@ public FrmLogin() {
     }// </editor-fold>//GEN-END:initComponents
 
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
-        // TODO add your handling code here:
          iniciarSesion();
         
     }//GEN-LAST:event_jButton1ActionPerformed
@@ -264,7 +256,6 @@ public FrmLogin() {
     }//GEN-LAST:event_txtUsuarioActionPerformed
 
     private void txtUsuarioFocusGained(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_txtUsuarioFocusGained
-        // TODO add your handling code here:
     if (txtUsuario.getText().equals("Ingresa tu usuario")) {
     txtUsuario.setText("");
     txtUsuario.setForeground(java.awt.Color.BLACK);
@@ -272,7 +263,6 @@ public FrmLogin() {
     }//GEN-LAST:event_txtUsuarioFocusGained
 
     private void txtUsuarioFocusLost(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_txtUsuarioFocusLost
-        // TODO add your handling code here:
     if (txtUsuario.getText().trim().isEmpty()) {
     txtUsuario.setText("Ingresa tu usuario");
     txtUsuario.setForeground(java.awt.Color.GRAY);
@@ -280,12 +270,10 @@ public FrmLogin() {
     }//GEN-LAST:event_txtUsuarioFocusLost
 
     private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton2ActionPerformed
-        // TODO add your handling code here:
     alternarVisibilidadClave();
     }//GEN-LAST:event_jButton2ActionPerformed
 
     private void jPasswordField1FocusGained(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_jPasswordField1FocusGained
-        // TODO add your handling code here:
         if (String.valueOf(jPasswordField1.getPassword())
         .equals("Ingresa tu contraseña")) {
 
@@ -296,7 +284,6 @@ public FrmLogin() {
     }//GEN-LAST:event_jPasswordField1FocusGained
 
     private void jPasswordField1FocusLost(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_jPasswordField1FocusLost
-        // TODO add your handling code here:
         if (jPasswordField1.getPassword().length == 0) {
     jPasswordField1.setEchoChar((char) 0);
     jPasswordField1.setText("Ingresa tu contraseña");

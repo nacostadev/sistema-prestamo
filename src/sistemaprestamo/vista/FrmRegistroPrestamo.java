@@ -17,8 +17,7 @@ import sistemaprestamo.modelo.ValidadorPrestamo;
 import sistemaprestamo.modelo.Usuario;
 
 /**
- * Formulario de préstamos financieros: registrar préstamo (HU-02) y generar su cronograma
- * de pagos (HU-03). El diseño se edita en el editor visual de NetBeans (FrmRegistroPrestamo.form);
+ * Formulario de registro de préstamos financieros. El diseño se edita en el editor visual de NetBeans (FrmRegistroPrestamo.form);
  * las reglas de negocio están en el modelo y los pasos en PrestamoController.
  */
 public class FrmRegistroPrestamo extends javax.swing.JFrame {
@@ -325,7 +324,7 @@ public class FrmRegistroPrestamo extends javax.swing.JFrame {
         cargarCombo(cboGarantia, garantias, SIN_GARANTIA);
     }
 
-    /** Datos escritos en el formulario (la validación de las reglas la hace Prestamo.validar). */
+    /** Datos escritos en el formulario (las reglas las valida ValidadorPrestamo). */
     public Prestamo obtenerPrestamoFormulario() {
         Prestamo prestamo = new Prestamo();
         prestamo.setClienteCodigo(codigoSeleccionado(cboCliente));

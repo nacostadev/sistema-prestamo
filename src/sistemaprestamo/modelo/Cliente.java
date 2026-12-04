@@ -31,10 +31,8 @@ public class Cliente
       new ItemCatalogo("EC05", "Conviviente"));
 
   /**
-   * Estados de préstamo que impiden desactivar al cliente.
-   * HU-01 RN-06: préstamos activos o solicitudes de crédito en evaluación.
-   * HU-02 RN-06 llama "activos" a los préstamos en morosidad o incumplimiento,
-   * por eso Vigente, Moroso e Incumplimiento cuentan como activos.
+   * Estados de préstamo que impiden desactivar al cliente: préstamos activos (vigente, moroso
+   * o en incumplimiento) y solicitudes de crédito en evaluación.
    */
   public static final List<String> ESTADOS_QUE_IMPIDEN_DESACTIVAR = List.of(
       "EP01",   // Vigente
@@ -46,8 +44,8 @@ public class Cliente
 
   private static final String EXPRESION_DNI = "^\\d{8}$";
   /**
-   * Correo: con UNICODE_CHARACTER_CLASS, \w aceptaría letras con tilde. Para conservar la
-   * regla de la v2, que solo admite caracteres ASCII, se escribe la clase de forma explícita.
+   * Correo: con UNICODE_CHARACTER_CLASS, \w aceptaría letras con tilde. La clase se escribe
+   * de forma explícita para admitir solo caracteres ASCII.
    */
   private static final Pattern PATRON_CORREO = Pattern.compile(
       "^[A-Za-z0-9_.+-]+@([A-Za-z0-9_-]+\\.)++[A-Za-z0-9_-]+$", Pattern.UNICODE_CHARACTER_CLASS);
@@ -268,8 +266,6 @@ public class Cliente
   {
     return codigo + " - " + nombres + " " + apellidos + " (" + numeroDocumento + ")";
   }
-
-  // REGLAS DE NEGOCIO
 
   public void validar()
   {

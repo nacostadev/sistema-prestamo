@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
- */
 package sistemaprestamo.vista;
 
 import java.awt.GraphicsEnvironment;
@@ -30,9 +26,6 @@ import sistemaprestamo.modelo.ItemCatalogo;
  */
 public class FrmClientes extends javax.swing.JFrame {
     
-    /**
-     * Creates new form FrmClientes
-     */
     private ClienteController controlador;
     private List<Cliente> clientesMostrados = new ArrayList<>();
     private DefaultTableModel modeloTabla;

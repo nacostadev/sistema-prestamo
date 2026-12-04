@@ -55,8 +55,6 @@ public class Cronograma
     detalle.add(cuota);
   }
 
-  // REGLAS DE NEGOCIO
-
   public BigDecimal calcularTotalAmortizado()
   {
     return sumarImportes(DetalleCronograma::getAmortizacion);
@@ -89,19 +87,13 @@ public class Cronograma
     return total;
   }
 
-  /**
-   * Valida el cronograma antes de devolverlo
-   * o persistirlo (HU-03).
-   */
+  /** true si el cronograma puede devolverse o guardarse. */
   public boolean esConsistente()
   {
     return obtenerErrorConsistencia() == null;
   }
 
-  /**
-   * Devuelve el motivo del rechazo o null
-   * si el cronograma es consistente.
-   */
+  /** Devuelve el motivo del rechazo, o null si el cronograma es consistente. */
   public String obtenerErrorConsistencia()
   {
 
@@ -220,10 +212,7 @@ public class Cronograma
         && importe.stripTrailingZeros().scale() <= 2;
   }
 
-  /**
-   * Validación reutilizada por el modelo y el DAO
-   * para impedir guardados inválidos.
-   */
+  /** Lanza CronogramaInconsistenteException si el cronograma no es consistente. */
   public void validarConsistencia()
   {
 

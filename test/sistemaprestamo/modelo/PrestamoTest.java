@@ -12,7 +12,7 @@ public class PrestamoTest {
     /** Fecha de referencia fija: las pruebas no dependen del reloj del sistema. */
     private static final LocalDate HOY = LocalDate.of(2026, 4, 1);
 
-    // Datos base reutilizables para todos los escenarios de HU-02.
+    // Datos base reutilizables en todos los escenarios.
     private static BigDecimal bd(String valor) {
         return new BigDecimal(valor);
     }
@@ -36,7 +36,6 @@ public class PrestamoTest {
         p.setPlazo(BigDecimal.valueOf(plazo));
         p.setTea(tea == null ? null : bd(tea));
         p.setModalidadPagoCodigo("MP01");
-        // RN-08: la fecha de desembolso coincide con la fecha de referencia HOY.
         p.setFechaDesembolso(HOY);
         p.setMonedaCodigo("MO01");
         return p;
@@ -86,7 +85,7 @@ public class PrestamoTest {
         espera(IllegalArgumentException.class, campo, () -> ValidadorPrestamo.validar(p, HOY));
     }
 
-    // BLOQUE 1: HU-02 RN-06 / CA-03: Comprueba que Moroso e Incumplimiento bloqueen nuevos préstamos y otros estados no se consideren mora.
+    // BLOQUE 1: comprueba que Moroso e Incumplimiento bloqueen nuevos préstamos y otros estados no se consideren mora.
 
     @Test
     public void testEstaEnMora_Moroso() {
@@ -123,7 +122,7 @@ public class PrestamoTest {
         assertFalse("Un estado nulo no es mora", existente(null).estaEnMora());
     }
 
-    // BLOQUE 2: HU-02 RN-02, RN-03 / CA-05: Verifica campos obligatorios, campos opcionales, valores positivos, límites de texto y normalización decimal.
+    // BLOQUE 2: verifica campos obligatorios, campos opcionales, valores positivos, límites de texto y normalización decimal.
 
     @Test
     public void testValidar_datosCorrectosYRedondeo() {
@@ -277,7 +276,7 @@ public class PrestamoTest {
         assertEquals("validar() no altera el código del cliente", " CL05 ",p.getClienteCodigo());
     }
 
-    // BLOQUE 3: HU-02 RN-01, RN-06 / CA-03: Examina cliente registrado/activo y recorriendo préstamos anteriores; incluye listas y elementos nulos.
+    // BLOQUE 3: examina cliente registrado/activo y recorriendo préstamos anteriores; incluye listas y elementos nulos.
 
     @Test
     public void testValidarCliente_activoSinPrestamos() {
@@ -340,7 +339,7 @@ public class PrestamoTest {
                 Arrays.asList(existente("Cancelado")));
     }
 
-    // BLOQUE 4: HU-02 RN-04, RN-05 / CA-04, CA-06: Verifica la secuencia real: primero plazo y TEA, después monto y política crediticia.
+    // BLOQUE 4: verifica la secuencia real: primero plazo y TEA, después monto y política crediticia.
 
     @Test
     public void testValidarCondiciones_correctas() {
@@ -383,7 +382,7 @@ public class PrestamoTest {
         ValidadorPrestamo.validarCondiciones(prestamo("10000",12,"0.2"), tipoConMontos(null,"30000")));
     }
 
-    // BLOQUE 5: HU-02 RN-04 / CA-04: Revisa política crediticia, extremos incluidos, montos fuera de rango y validaciones ante valores ausentes.
+    // BLOQUE 5: revisa política crediticia, extremos incluidos, montos fuera de rango y validaciones ante valores ausentes.
 
     @Test
     public void testValidarMonto_tipoNulo() {
@@ -448,7 +447,7 @@ public class PrestamoTest {
         ValidadorPrestamo.validarMonto(prestamo("0",12,"0.2"), tipoPersonal()));
     }
 
-    // BLOQUE 6: HU-02 RN-05 / CA-06: Comprueba límites mínimo/máximo de cuotas y de TEA, incluido el rechazo fuera de rango.
+    // BLOQUE 6: comprueba límites mínimo/máximo de cuotas y de TEA, incluido el rechazo fuera de rango.
 
     @Test
     public void testValidarPlazoYTasa_tipoNulo() {
@@ -506,7 +505,7 @@ public class PrestamoTest {
         ValidadorPrestamo.validarPlazoYTasa(prestamo("10000",12,null), tipoPersonal()));
     }
 
-    // BLOQUE 7: HU-02 RN-04: Recorre las ramas del predicado de monto (mínimo, máximo, interior, fuera del rango, política incompleta).
+    // BLOQUE 7: recorre las ramas del predicado de monto (mínimo, máximo, interior, fuera del rango, política incompleta).
 
     @Test
     public void testMontoCumple_debajo() {
@@ -555,7 +554,7 @@ public class PrestamoTest {
         ValidadorPrestamo.montoCumple(prestamo(null,12,"0.2"), tipoPersonal()));
     }
 
-    // BLOQUE 8: HU-02 RN-05: Recorre las condiciones del plazo frente a los límites definidos en el tipo de préstamo.
+    // BLOQUE 8: recorre las condiciones del plazo frente a los límites definidos en el tipo de préstamo.
 
     @Test
     public void testPlazoCumple_debajo() {
@@ -588,7 +587,7 @@ public class PrestamoTest {
         ValidadorPrestamo.plazoCumple(prestamo("10000",12,"0.2"), null));
     }
 
-    // BLOQUE 9: HU-02 RN-05: Recorre las condiciones de la tasa efectiva anual frente a los límites del tipo de préstamo.
+    // BLOQUE 9: recorre las condiciones de la tasa efectiva anual frente a los límites del tipo de préstamo.
 
     @Test
     public void testTeaCumple_debajo() {
@@ -627,7 +626,7 @@ public class PrestamoTest {
         ValidadorPrestamo.teaCumple(prestamo("10000",12,null), tipoPersonal()));
     }
 
-    // BLOQUE 10: HU-02 RN-02: un importe que al normalizarse queda en cero ya no es válido.
+    // BLOQUE 10: un importe que al normalizarse queda en cero ya no es válido.
 
     @Test
     public void testMontoPequenoQueRedondeaACeroSeRechaza() {
@@ -645,7 +644,7 @@ public class PrestamoTest {
         assertTrue("El mensaje debe referirse a la TEA", error.getMessage().contains("TEA"));
     }
 
-    // BLOQUE 11: HU-02 RN-08: fecha de desembolso respecto de la fecha de referencia HOY.
+    // BLOQUE 11: fecha de desembolso respecto de la fecha de referencia HOY.
 
     @Test
     public void testFechaDesembolso_hoyEsValida() {
@@ -701,7 +700,7 @@ public class PrestamoTest {
         assertFalse("Un plazo decimal no cumple", ValidadorPrestamo.plazoCumple(p, tipoPersonal()));
     }
 
-    // BLOQUE 12: entidad Prestamo y NombresPrestamo (clases resultantes de la división).
+    // BLOQUE 12: entidad Prestamo y NombresPrestamo.
 
     @Test
     public void testPlazoCuotas_entero() {
