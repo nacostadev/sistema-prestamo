@@ -28,7 +28,7 @@ public class CronogramaTest {
 
         prestamo.setCodigo("PR0001");
         prestamo.setMontoSolicitado(new BigDecimal(monto));
-        prestamo.setPlazoCuotas(plazo);
+        prestamo.setPlazo(BigDecimal.valueOf(plazo));
         prestamo.setTea(new BigDecimal(tea));
         prestamo.setFechaDesembolso(LocalDate.of(2026, 4, 1));
         prestamo.setEstadoNombre(estado);
@@ -41,7 +41,7 @@ public class CronogramaTest {
 
         try {
 
-            prestamo.validarPuedeGenerarCronograma();
+            ValidadorPrestamo.validarPuedeGenerarCronograma(prestamo);
 
             fail("Debió lanzar IllegalArgumentException");
 
@@ -157,7 +157,7 @@ public class CronogramaTest {
         Prestamo prestamo = crearPrestamo(
                 "10000", 5, "0.2000", "Vigente");
 
-        prestamo.validarPuedeGenerarCronograma();
+        ValidadorPrestamo.validarPuedeGenerarCronograma(prestamo);
 
         assertTrue(prestamo.estaVigente());
     }
@@ -169,9 +169,8 @@ public class CronogramaTest {
     @Test
     public void testGenerarCP09UnaSolaCuota() {
 
-        Cronograma cronograma = crearPrestamo(
-                "1000", 1, "0.2000", "Vigente")
-                .generarCronograma();
+        Cronograma cronograma = CalculadoraCuotaFrancesa.generarCronograma(crearPrestamo(
+                "1000", 1, "0.2000", "Vigente"));
 
         assertEquals(1, cronograma.getDetalle().size());
 
@@ -209,9 +208,8 @@ public class CronogramaTest {
     @Test
     public void testGenerarCP10VariasCuotasConAjusteFinal() {
 
-        Cronograma cronograma = crearPrestamo(
-                "10000", 5, "0.2000", "Vigente")
-                .generarCronograma();
+        Cronograma cronograma = CalculadoraCuotaFrancesa.generarCronograma(crearPrestamo(
+                "10000", 5, "0.2000", "Vigente"));
 
         assertEquals(5, cronograma.getDetalle().size());
 
@@ -248,7 +246,7 @@ public class CronogramaTest {
 
         try {
 
-            prestamo.generarCronograma();
+            CalculadoraCuotaFrancesa.generarCronograma(prestamo);
 
             fail("Debió lanzar IllegalArgumentException");
 
@@ -346,11 +344,11 @@ public class CronogramaTest {
 
         prestamo.setPlazo(new BigDecimal("6.00"));
 
-        prestamo.validarPuedeGenerarCronograma();
+        ValidadorPrestamo.validarPuedeGenerarCronograma(prestamo);
 
         assertEquals(
                 6,
-                prestamo.generarCronograma().getDetalle().size());
+                CalculadoraCuotaFrancesa.generarCronograma(prestamo).getDetalle().size());
     }
 
     @Test
@@ -374,7 +372,7 @@ public class CronogramaTest {
 
         try {
 
-            prestamo.generarCronograma();
+            CalculadoraCuotaFrancesa.generarCronograma(prestamo);
 
             fail("Debió lanzar IllegalArgumentException");
 
@@ -392,9 +390,8 @@ public class CronogramaTest {
     @Test(expected = ArithmeticException.class)
     public void testCalcularTemConTeaMuyGrandeLanzaArithmeticException() {
 
-        crearPrestamo(
-                "10000", 5, "1E+400", "Vigente")
-                .calcularTem();
+        CalculadoraCuotaFrancesa.calcularTem(crearPrestamo(
+                "10000", 5, "1E+400", "Vigente"));
     }
 
     @Test(expected = ArithmeticException.class)
@@ -405,7 +402,7 @@ public class CronogramaTest {
 
         prestamo.setTea(null);
 
-        prestamo.calcularTem();
+        CalculadoraCuotaFrancesa.calcularTem(prestamo);
     }
 
     // =====================================================
@@ -579,7 +576,7 @@ public class CronogramaTest {
 
         prestamo.setCodigo("PR0005");
 
-        Cronograma valido = prestamo.generarCronograma();
+        Cronograma valido = CalculadoraCuotaFrancesa.generarCronograma(prestamo);
 
         java.util.List<DetalleCronograma> cuotas =
                 new java.util.ArrayList<>(valido.getDetalle());
@@ -624,5 +621,243 @@ public class CronogramaTest {
 
             assertNull(inconsistente.getCodigo());
         }
+    }
+
+    // =====================================================
+    // COBERTURA: DATOS Y TOTALES DEL CRONOGRAMA
+    // =====================================================
+
+    private void assertErrorConsistencia(Cronograma cronograma, String esperado) {
+        assertEquals("Motivo de rechazo inesperado", esperado,
+                cronograma.obtenerErrorConsistencia());
+    }
+
+    private static final String MENSAJE_DATOS_CRONOGRAMA =
+            "Los datos del préstamo no permiten validar el cronograma.";
+
+    @Test
+    public void testCodigoYPrestamoDelCronograma() {
+        Prestamo prestamo = crearPrestamo("1000", 2, "0.2000", "Vigente");
+        Cronograma cronograma = new Cronograma(prestamo);
+
+        cronograma.setCodigo("CR0001");
+
+        assertEquals("El código debe ser el asignado", "CR0001", cronograma.getCodigo());
+        assertSame("El cronograma debe conservar su préstamo", prestamo, cronograma.getPrestamo());
+    }
+
+    @Test
+    public void testTotalesDelCronograma() {
+        Cronograma cronograma = CalculadoraCuotaFrancesa.generarCronograma(
+                crearPrestamo("10000", 5, "0.2000", "Vigente"));
+
+        BigDecimal amortizado = cronograma.calcularTotalAmortizado();
+        BigDecimal intereses = cronograma.calcularTotalIntereses();
+
+        assertEquals("El total amortizado debe ser el monto del préstamo",
+                0, amortizado.compareTo(new BigDecimal("10000.00")));
+        assertTrue("Debe haber intereses", intereses.signum() > 0);
+        assertEquals("Total pagado = amortizado + intereses",
+                0, cronograma.calcularTotalPagado().compareTo(amortizado.add(intereses)));
+    }
+
+    @Test
+    public void testTotalesIgnoranImportesNulos() {
+        Cronograma cronograma = crearCronograma(
+                new DetalleCronograma(1, LocalDate.of(2026, 5, 1),
+                        new BigDecimal("1000"), null, new BigDecimal("600"),
+                        null, new BigDecimal("400")));
+
+        assertEquals("Sin intereses el total es cero",
+                BigDecimal.ZERO, cronograma.calcularTotalIntereses());
+        assertEquals("Sin cuotas el total pagado es cero",
+                BigDecimal.ZERO, cronograma.calcularTotalPagado());
+        assertEquals("Solo suma las amortizaciones presentes",
+                new BigDecimal("600"), cronograma.calcularTotalAmortizado());
+    }
+
+    @Test
+    public void testTotalesDeCronogramaVacio() {
+        assertEquals("Un cronograma sin cuotas suma cero",
+                BigDecimal.ZERO, new Cronograma(null).calcularTotalPagado());
+    }
+
+    // =====================================================
+    // COBERTURA: DATOS DEL PRÉSTAMO NO VÁLIDOS PARA VALIDAR
+    // =====================================================
+
+    @Test
+    public void testConsistenciaSinPrestamo() {
+        assertErrorConsistencia(new Cronograma(null), MENSAJE_DATOS_CRONOGRAMA);
+    }
+
+    @Test
+    public void testConsistenciaMontoNulo() {
+        Prestamo prestamo = crearPrestamo("1000", 2, "0.2000", "Vigente");
+        prestamo.setMontoSolicitado(null);
+        assertErrorConsistencia(new Cronograma(prestamo), MENSAJE_DATOS_CRONOGRAMA);
+    }
+
+    @Test
+    public void testConsistenciaMontoConMasDeDosDecimales() {
+        assertErrorConsistencia(new Cronograma(
+                crearPrestamo("1000.001", 2, "0.2000", "Vigente")), MENSAJE_DATOS_CRONOGRAMA);
+    }
+
+    @Test
+    public void testConsistenciaMontoCero() {
+        assertErrorConsistencia(new Cronograma(
+                crearPrestamo("0", 2, "0.2000", "Vigente")), MENSAJE_DATOS_CRONOGRAMA);
+    }
+
+    @Test
+    public void testConsistenciaPlazoDecimal() {
+        Prestamo prestamo = crearPrestamo("1000", 2, "0.2000", "Vigente");
+        prestamo.setPlazo(new BigDecimal("2.5"));
+        assertErrorConsistencia(new Cronograma(prestamo), MENSAJE_DATOS_CRONOGRAMA);
+    }
+
+    @Test
+    public void testConsistenciaPlazoCero() {
+        assertErrorConsistencia(new Cronograma(
+                crearPrestamo("1000", 0, "0.2000", "Vigente")), MENSAJE_DATOS_CRONOGRAMA);
+    }
+
+    @Test
+    public void testConsistenciaSinFechaDesembolso() {
+        Prestamo prestamo = crearPrestamo("1000", 2, "0.2000", "Vigente");
+        prestamo.setFechaDesembolso(null);
+        assertErrorConsistencia(new Cronograma(prestamo), MENSAJE_DATOS_CRONOGRAMA);
+    }
+
+    // =====================================================
+    // COBERTURA: IMPORTES NO VÁLIDOS EN UNA CUOTA
+    // =====================================================
+
+    private DetalleCronograma cuotaConImportes(
+            String saldoAnterior, String interes, String amortizacion,
+            String cuota, String saldoPendiente) {
+
+        return new DetalleCronograma(
+                1,
+                LocalDate.of(2026, 4, 1).plusMonths(1),
+                saldoAnterior == null ? null : new BigDecimal(saldoAnterior),
+                interes == null ? null : new BigDecimal(interes),
+                amortizacion == null ? null : new BigDecimal(amortizacion),
+                cuota == null ? null : new BigDecimal(cuota),
+                saldoPendiente == null ? null : new BigDecimal(saldoPendiente));
+    }
+
+    private void assertCuotaInconsistente(DetalleCronograma cuota) {
+        Cronograma cronograma = new Cronograma(
+                crearPrestamo("1000", 1, "0.2000", "Vigente"));
+        cronograma.agregarCuota(cuota);
+        assertErrorConsistencia(cronograma, "Los importes de la cuota 1 son inconsistentes.");
+    }
+
+    @Test
+    public void testCuotaSaldoAnteriorNulo() {
+        assertCuotaInconsistente(cuotaConImportes(null, "0", "1000", "1000", "0"));
+    }
+
+    @Test
+    public void testCuotaInteresNulo() {
+        assertCuotaInconsistente(cuotaConImportes("1000", null, "1000", "1000", "0"));
+    }
+
+    @Test
+    public void testCuotaAmortizacionNula() {
+        assertCuotaInconsistente(cuotaConImportes("1000", "0", null, "1000", "0"));
+    }
+
+    @Test
+    public void testCuotaImporteCuotaNulo() {
+        assertCuotaInconsistente(cuotaConImportes("1000", "0", "1000", null, "0"));
+    }
+
+    @Test
+    public void testCuotaSaldoPendienteNulo() {
+        assertCuotaInconsistente(cuotaConImportes("1000", "0", "1000", "1000", null));
+    }
+
+    @Test
+    public void testCuotaImporteNegativo() {
+        assertCuotaInconsistente(cuotaConImportes("1000", "-1", "1000", "999", "0"));
+    }
+
+    @Test
+    public void testCuotaImporteConTresDecimales() {
+        assertCuotaInconsistente(cuotaConImportes("1000", "0.001", "1000", "1000.001", "0"));
+    }
+
+    @Test
+    public void testCuotaQueNoSumaInteresMasAmortizacion() {
+        assertCuotaInconsistente(cuotaConImportes("1000", "10", "1000", "1000", "0"));
+    }
+
+    // =====================================================
+    // COBERTURA: CALCULADORA DE CUOTA FRANCESA
+    // =====================================================
+
+    @Test
+    public void testCalcularTemConTeaVeintePorCiento() {
+        BigDecimal tem = CalculadoraCuotaFrancesa.calcularTem(
+                crearPrestamo("10000", 12, "0.2000", "Vigente"));
+
+        // (1 + 0.20)^(1/12) - 1 = 0.0153094705...
+        assertEquals("TEM de una TEA del 20 %",
+                new BigDecimal("0.015309"), tem.setScale(6, java.math.RoundingMode.HALF_UP));
+    }
+
+    @Test(expected = ArithmeticException.class)
+    public void testCalcularTemConTeaMenorAMenosUnoEsNaN() {
+        // 1 + TEA negativo: la raíz doceava no está definida (NaN).
+        CalculadoraCuotaFrancesa.calcularTem(crearPrestamo("10000", 12, "-2", "Vigente"));
+    }
+
+    @Test(expected = ArithmeticException.class)
+    public void testCalcularTemConTeaCero() {
+        CalculadoraCuotaFrancesa.calcularTem(crearPrestamo("10000", 12, "0", "Vigente"));
+    }
+
+    @Test(expected = ArithmeticException.class)
+    public void testCuotaFijaSinMonto() {
+        Prestamo prestamo = crearPrestamo("10000", 12, "0.2000", "Vigente");
+        prestamo.setMontoSolicitado(null);
+        CalculadoraCuotaFrancesa.calcularCuotaFija(prestamo);
+    }
+
+    @Test(expected = ArithmeticException.class)
+    public void testCuotaFijaConPlazoDecimal() {
+        Prestamo prestamo = crearPrestamo("10000", 12, "0.2000", "Vigente");
+        prestamo.setPlazo(new BigDecimal("12.5"));
+        CalculadoraCuotaFrancesa.calcularCuotaFija(prestamo);
+    }
+
+    @Test(expected = ArithmeticException.class)
+    public void testCuotaFijaConPlazoCero() {
+        CalculadoraCuotaFrancesa.calcularCuotaFija(crearPrestamo("10000", 0, "0.2000", "Vigente"));
+    }
+
+    @Test
+    public void testCuotaFijaQueRedondeaACeroSeRechaza() {
+        Prestamo prestamo = crearPrestamo("0.001", 12, "0.2000", "Vigente");
+
+        ArithmeticException error = assertThrows("Una cuota de 0.00 no es válida",
+                ArithmeticException.class,
+                () -> CalculadoraCuotaFrancesa.calcularCuotaFija(prestamo));
+
+        assertEquals("Mensaje de cuota no válida",
+                "La cuota mensual calculada no es válida.", error.getMessage());
+    }
+
+    @Test
+    public void testCalcularInteresSobreSaldo() {
+        Prestamo prestamo = crearPrestamo("10000", 12, "0.2000", "Vigente");
+
+        // 10000 * 0.0153094705 = 153.09 (2 decimales, HALF_UP).
+        assertEquals("Interés del primer mes",
+                new BigDecimal("153.09"),
+                CalculadoraCuotaFrancesa.calcularInteres(prestamo, new BigDecimal("10000.00")));
     }
 }

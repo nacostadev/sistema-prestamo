@@ -35,19 +35,19 @@ public class FrmCronogramaPagos extends javax.swing.JFrame {
     }
     public String obtenerCodigoPrestamo() { int i=cboPrestamo.getSelectedIndex()-1; return i<0 ? "" : prestamos.get(i).getCodigo(); }
     public void mostrarPrestamo(Prestamo p) {
-        txtMonto.setText(p==null || p.getMontoSolicitado()==null ? "" : dinero(p.getMonedaSimbolo(),p.getMontoSolicitado()));
+        txtMonto.setText(p==null || p.getMontoSolicitado()==null ? "" : dinero(p.getNombres().getMonedaSimbolo(),p.getMontoSolicitado()));
         txtPlazo.setText(p==null || p.getPlazo()==null ? "" : p.getPlazo().stripTrailingZeros().toPlainString());
         txtTea.setText(p==null || p.getTea()==null ? "" : p.getTea().movePointRight(2).stripTrailingZeros().toPlainString());
         txtFecha.setText(p==null || p.getFechaDesembolso()==null ? "" : p.getFechaDesembolso().format(FECHA));
-        lblEstado.setText(p==null ? "Seleccione un préstamo para ver sus datos." : "Cliente: "+p.getClienteNombre()+" | Estado del préstamo: "+p.getEstadoNombre());
+        lblEstado.setText(p==null ? "Seleccione un préstamo para ver sus datos." : "Cliente: "+p.getNombres().getClienteNombre()+" | Estado del préstamo: "+p.getEstadoNombre());
     }
     public void mostrarCronograma(Cronograma c) {
         DefaultTableModel m=(DefaultTableModel)tblCronograma.getModel(); m.setRowCount(0);
         Prestamo p=c.getPrestamo();
-        for(DetalleCronograma d:c.getDetalle()) m.addRow(new Object[]{d.getNumeroCuota(),(d.getFechaVencimiento()==null ? "" : d.getFechaVencimiento().format(FECHA)),dinero(p.getMonedaSimbolo(),d.getSaldoAnterior()),dinero(p.getMonedaSimbolo(),d.getInteres()),dinero(p.getMonedaSimbolo(),d.getAmortizacion()),dinero(p.getMonedaSimbolo(),d.getCuota()),dinero(p.getMonedaSimbolo(),d.getSaldoPendiente())});
-        lblResumen.setText("Cronograma "+c.getCodigo()+" | Total amortizado: "+dinero(p.getMonedaSimbolo(),c.calcularTotalAmortizado())+" | Intereses: "+dinero(p.getMonedaSimbolo(),c.calcularTotalIntereses()));
+        for(DetalleCronograma d:c.getDetalle()) m.addRow(new Object[]{d.getNumeroCuota(),(d.getFechaVencimiento()==null ? "" : d.getFechaVencimiento().format(FECHA)),dinero(p.getNombres().getMonedaSimbolo(),d.getSaldoAnterior()),dinero(p.getNombres().getMonedaSimbolo(),d.getInteres()),dinero(p.getNombres().getMonedaSimbolo(),d.getAmortizacion()),dinero(p.getNombres().getMonedaSimbolo(),d.getCuota()),dinero(p.getNombres().getMonedaSimbolo(),d.getSaldoPendiente())});
+        lblResumen.setText("Cronograma "+c.getCodigo()+" | Total amortizado: "+dinero(p.getNombres().getMonedaSimbolo(),c.calcularTotalAmortizado())+" | Intereses: "+dinero(p.getNombres().getMonedaSimbolo(),c.calcularTotalIntereses()));
         try {
-            lblTem.setText("TEM: "+p.calcularTem().movePointRight(2).setScale(6,java.math.RoundingMode.HALF_UP)+" % | Cuota fija: "+dinero(p.getMonedaSimbolo(),p.calcularCuotaFija()));
+            lblTem.setText("TEM: "+CalculadoraCuotaFrancesa.calcularTem(p).movePointRight(2).setScale(6,java.math.RoundingMode.HALF_UP)+" % | Cuota fija: "+dinero(p.getNombres().getMonedaSimbolo(),CalculadoraCuotaFrancesa.calcularCuotaFija(p)));
         } catch (RuntimeException ex) {
             lblTem.setText("TEM: | Cuota fija:");
         }

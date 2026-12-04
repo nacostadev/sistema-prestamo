@@ -13,6 +13,7 @@ import sistemaprestamo.controlador.PrestamoController;
 import sistemaprestamo.modelo.ItemCatalogo;
 import sistemaprestamo.modelo.Prestamo;
 import sistemaprestamo.modelo.Sesion;
+import sistemaprestamo.modelo.ValidadorPrestamo;
 import sistemaprestamo.modelo.Usuario;
 
 /**
@@ -49,7 +50,7 @@ public class FrmRegistroPrestamo extends javax.swing.JFrame {
         // Registrar el listener fuera de initComponents() para respetar el editor visual de NetBeans.
         cboCliente.addActionListener(evento -> comprobarClienteSeleccionado());
         dcFechaDesembolso.setToolTipText("Fecha permitida: hoy o hasta "
-                + Prestamo.MAX_DIAS_PROGRAMACION_DESEMBOLSO + " días después.");
+                + ValidadorPrestamo.MAX_DIAS_PROGRAMACION_DESEMBOLSO + " días después.");
         revalidate();
         repaint();
     }
@@ -330,7 +331,7 @@ public class FrmRegistroPrestamo extends javax.swing.JFrame {
         prestamo.setClienteCodigo(codigoSeleccionado(cboCliente));
         prestamo.setTipoPrestamoCodigo(codigoSeleccionado(cboTipoPrestamo));
         prestamo.setMontoSolicitado(leerDecimal(txtMonto.getText(), "El monto solicitado"));
-        prestamo.setPlazoCuotas(leerEntero(txtPlazo.getText()));
+        prestamo.setPlazo(BigDecimal.valueOf(leerEntero(txtPlazo.getText())));
         BigDecimal tea = leerDecimal(txtTea.getText(), "La TEA");
         prestamo.setTea(tea == null ? null : tea.movePointLeft(2));      // se escribe en % (20) y se guarda 0.2000
         prestamo.setModalidadPagoCodigo(codigoSeleccionado(cboModalidadPago));

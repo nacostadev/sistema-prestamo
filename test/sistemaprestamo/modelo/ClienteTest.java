@@ -412,7 +412,8 @@ public class ClienteTest {
         Cliente cliente = crearClienteValido();
         cliente.setTipoDocumentoCodigo("TD03");
         cliente.setNumeroDocumento(repetir('7', 13));
-        String expResult = "El campo 'número de documento' no puede superar los 12 caracteres.";
+        // R1 (MP-04): el carné largo ya lo rechaza la expresión de 9 dígitos.
+        String expResult = "El carné de extranjería debe contener exactamente 9 dígitos, sin letras ni espacios.";
         String result = ejecutar(cliente::validarDocumento);
         assertEquals(expResult, result);
     }
@@ -619,6 +620,31 @@ public class ClienteTest {
     }
 
     /**
+     * Caracterización v2 → v3: el flag UNICODE_CHARACTER_CLASS no debe ampliar
+     * la regla del correo; una letra con tilde se rechaza igual que en la v2.
+     */
+    @Test
+    public void testValidar_correoConTildeSigueRechazandose() {
+        Cliente cliente = crearClienteValido();
+        cliente.setCorreo("josé@example.com");
+        assertEquals("El correo con tilde se rechaza como en la v2",
+                "El correo electrónico no tiene un formato válido.", ejecutar(cliente::validar));
+    }
+
+    /**
+     * Caracterización v2 → v3: el pasaporte sigue admitiendo solo letras ASCII y números.
+     */
+    @Test
+    public void testValidarDocumento_pasaporteConEnieSigueRechazandose() {
+        Cliente cliente = crearClienteValido();
+        cliente.setTipoDocumentoCodigo("TD02");
+        cliente.setNumeroDocumento("PEÑA1234");
+        assertEquals("El pasaporte con Ñ se rechaza como en la v2",
+                "El pasaporte debe contener entre 6 y 12 letras o números, sin espacios.",
+                ejecutar(cliente::validarDocumento));
+    }
+
+    /**
      * Test of validar method, of class Cliente.
      */
     @Test
@@ -626,7 +652,8 @@ public class ClienteTest {
         System.out.println("validar - caso 7");
         Cliente cliente = crearClienteValido();
         cliente.setNivelIngresos(new BigDecimal("-1"));
-        String expResult = "El nivel de ingresos no puede ser negativo.";
+        // R1 (MP-04): mensaje vigente de Cliente.validar para ingresos menores o iguales a cero.
+        String expResult = "Los ingresos mensuales deben ser mayores a cero.";
         String result = ejecutar(cliente::validar);
         assertEquals(expResult, result);
     }

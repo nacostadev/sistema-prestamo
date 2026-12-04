@@ -36,7 +36,8 @@ $suites = @(
     'sistemaprestamo.modelo.ClienteTest',
     'sistemaprestamo.modelo.PrestamoTest',
     'sistemaprestamo.modelo.CronogramaTest',
-    'sistemaprestamo.modelo.UsuarioTest'
+    'sistemaprestamo.modelo.UsuarioTest',
+    'sistemaprestamo.modelo.ItemCatalogoTest'
 )
 $librerias = (Get-ChildItem lib\*.jar | ForEach-Object { $_.FullName }) -join ';'
 

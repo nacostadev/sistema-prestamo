@@ -2,11 +2,13 @@ package sistemaprestamo.controlador;
 
 import java.sql.SQLException;
 import javax.swing.JOptionPane;
+import sistemaprestamo.modelo.CalculadoraCuotaFrancesa;
 import sistemaprestamo.modelo.Cronograma;
 import sistemaprestamo.modelo.CronogramaInconsistenteException;
 import sistemaprestamo.modelo.Prestamo;
 import sistemaprestamo.modelo.Sesion;
 import sistemaprestamo.modelo.Usuario;
+import sistemaprestamo.modelo.ValidadorPrestamo;
 import sistemaprestamo.persistencia.CronogramaDAO;
 import sistemaprestamo.persistencia.PrestamoDAO;
 import sistemaprestamo.persistencia.UsuarioDAO;
@@ -33,7 +35,7 @@ public class CronogramaController {
     public void iniciar() {
         try {
             vista.mostrarPrestamos(prestamoDAO.listar());
-        } catch (SQLException excepcion) {
+        } catch (IllegalStateException excepcion) {
             vista.mostrarMensaje("No se pudieron cargar los préstamos: " + excepcion.getMessage(),
                     "Error de base de datos", JOptionPane.ERROR_MESSAGE);
         }
@@ -61,7 +63,7 @@ public class CronogramaController {
             } else {
                 vista.mostrarCronograma(guardado);
             }
-        } catch (SQLException excepcion) {
+        } catch (IllegalStateException | SQLException excepcion) {
             vista.mostrarMensaje("No se pudo consultar el préstamo: " + excepcion.getMessage(),
                     "Error de base de datos", JOptionPane.ERROR_MESSAGE);
         }
@@ -89,13 +91,13 @@ public class CronogramaController {
                         "Validación", JOptionPane.WARNING_MESSAGE);
                 return;
             }
-            prestamo.validarPuedeGenerarCronograma();
+            ValidadorPrestamo.validarPuedeGenerarCronograma(prestamo);
             if (!vista.confirmar("¿Desea generar y guardar el cronograma de pagos del préstamo "
                     + prestamo.getCodigo() + "?", "Generar cronograma")) {
                 return;
             }
 
-            Cronograma cronograma = prestamo.generarCronograma();
+            Cronograma cronograma = CalculadoraCuotaFrancesa.generarCronograma(prestamo);
             cronogramaDAO.guardar(cronograma);
 
             vista.mostrarCronograma(cronograma);
@@ -106,7 +108,7 @@ public class CronogramaController {
                     JOptionPane.ERROR_MESSAGE);
         } catch (IllegalArgumentException excepcion) {
             vista.mostrarMensaje(excepcion.getMessage(), "Validación", JOptionPane.WARNING_MESSAGE);
-        } catch (ArithmeticException | SQLException excepcion) {
+        } catch (ArithmeticException | IllegalStateException | SQLException excepcion) {
             vista.mostrarMensaje("No fue posible generar el cronograma de pagos. Detalle: "
                     + excepcion.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         } catch (RuntimeException excepcion) {

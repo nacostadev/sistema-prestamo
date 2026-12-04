@@ -19,93 +19,117 @@ import sistemaprestamo.vista.FrmCronogramaPagos;
 import sistemaprestamo.vista.FrmMenuOpcion;
 import sistemaprestamo.vista.FrmRegistroPrestamo;
 
-public class MenuController {
+public class MenuController
+{
 
-    public static final String PRESTAMO = "PRESTAMO";
-    public static final String CRONOGRAMA = "CRONOGRAMA";
-    public static final String CLIENTES = "CLIENTES";
-    public static final String REPORTES = "REPORTES";
-    public static final String CONFIG   = "CONFIG";
+  public static final String PRESTAMO = "PRESTAMO";
+  public static final String CRONOGRAMA = "CRONOGRAMA";
+  public static final String CLIENTES = "CLIENTES";
+  public static final String REPORTES = "REPORTES";
+  public static final String CONFIG   = "CONFIG";
 
-    private final FrmMenuOpcion vista;
-    private final Map<String, Supplier<JFrame>> formularios = new LinkedHashMap<>();
-    private final Set<String> abiertos = new HashSet<>();
-    private FrmRegistroPrestamo formularioPrestamo;
+  private final FrmMenuOpcion vista;
+  private final Map<String, Supplier<JFrame>> formularios = new LinkedHashMap<>();
+  private final Set<String> abiertos = new HashSet<>();
+  private FrmRegistroPrestamo formularioPrestamo;
 
-    public MenuController(FrmMenuOpcion vista) {
-        this.vista = vista;
-        formularios.put(PRESTAMO, FrmRegistroPrestamo::new);
-        formularios.put(CRONOGRAMA, FrmCronogramaPagos::new);
-        formularios.put(CLIENTES, FrmClientes::new);
+  public MenuController(FrmMenuOpcion vista)
+  {
+    this.vista = vista;
+    formularios.put(PRESTAMO, FrmRegistroPrestamo::new);
+    formularios.put(CRONOGRAMA, FrmCronogramaPagos::new);
+    formularios.put(CLIENTES, FrmClientes::new);
+  }
+
+  public void seleccionar(String clave)
+  {
+    if (PRESTAMO.equals(clave) || CRONOGRAMA.equals(clave))
+    {
+      try
+      {
+        Usuario.validarSesionAutorizada(Sesion.getUsuario());
+      }
+      catch (IllegalArgumentException excepcion)
+      {
+        vista.mostrarMensaje(excepcion.getMessage());
+        return;
+      }
+    }
+    Supplier<JFrame> fabrica = formularios.get(clave);
+    if (fabrica == null)
+    {
+      vista.mostrarMensaje("Módulo en construcción");
+      return;
     }
 
-    public void seleccionar(String clave) {
-        if (PRESTAMO.equals(clave) || CRONOGRAMA.equals(clave)) {
-            try {
-                Usuario.validarSesionAutorizada(Sesion.getUsuario());
-            } catch (IllegalArgumentException excepcion) {
-                vista.mostrarMensaje(excepcion.getMessage());
-                return;
-            }
+    try
+    {
+      if (!abiertos.contains(clave))
+      {
+        JFrame frm = fabrica.get();
+        JPanel envoltorio = new JPanel(new BorderLayout());
+        envoltorio.add(frm.getContentPane(), BorderLayout.CENTER);
+        vista.agregarPanel(clave, envoltorio);
+        abiertos.add(clave);
+        if (PRESTAMO.equals(clave))
+        {
+          formularioPrestamo = (FrmRegistroPrestamo) frm;
         }
-        Supplier<JFrame> fabrica = formularios.get(clave);
-        if (fabrica == null) {
-            vista.mostrarMensaje("Módulo en construcción");
-            return;
-        }
-
-        try {
-            if (!abiertos.contains(clave)) {
-                JFrame frm = fabrica.get();
-                JPanel envoltorio = new JPanel(new BorderLayout());
-                envoltorio.add(frm.getContentPane(), BorderLayout.CENTER);
-                vista.agregarPanel(clave, envoltorio);
-                abiertos.add(clave);
-                if (PRESTAMO.equals(clave)) {
-                    formularioPrestamo = (FrmRegistroPrestamo) frm;
-                }
-            } else if (PRESTAMO.equals(clave) && formularioPrestamo != null) {
-                // Si el módulo ya estaba abierto, obtener de nuevo los clientes del SQL Server.
-                formularioPrestamo.refrescarClientes();
-            }
-            vista.mostrarPanel(clave);
-            vista.marcarActivo(clave);
-        } catch (Exception e) {
-            vista.mostrarMensaje("No se pudo abrir el módulo: " + e.getMessage());
-        }
+      }
+      else if (PRESTAMO.equals(clave) && formularioPrestamo != null)
+      {
+        // Si el módulo ya estaba abierto, obtener de nuevo los clientes del SQL Server.
+        formularioPrestamo.refrescarClientes();
+      }
+      vista.mostrarPanel(clave);
+      vista.marcarActivo(clave);
     }
-
-    public void cerrarSesion() {
-        if (vista.confirmar("Cerrar Sesión", "¿Desea cerrar sesión?")) {
-            cerrar();
-        }
+    catch (Exception e)
+    {
+      vista.mostrarMensaje("No se pudo abrir el módulo: " + e.getMessage());
     }
+  }
 
-    public void minimizar() {
-        vista.setExtendedState(vista.getExtendedState() | JFrame.ICONIFIED);
+  public void cerrarSesion()
+  {
+    if (vista.confirmar("Cerrar Sesión", "¿Desea cerrar sesión?"))
+    {
+      cerrar();
     }
+  }
 
-    public boolean estaMaximizada() {
-        return (vista.getExtendedState() & JFrame.MAXIMIZED_BOTH) == JFrame.MAXIMIZED_BOTH;
-    }
+  public void minimizar()
+  {
+    vista.setExtendedState(vista.getExtendedState() | JFrame.ICONIFIED);
+  }
 
-    public void alternarMaximizar() {
-        if (estaMaximizada()) {
-            vista.setExtendedState(JFrame.NORMAL);
-            vista.actualizarBotonMaximizar(false);
-        } else {
-            GraphicsConfiguration gc = vista.getGraphicsConfiguration();
-            Rectangle b = gc.getBounds();
-            Insets in = Toolkit.getDefaultToolkit().getScreenInsets(gc);
-            vista.setMaximizedBounds(new Rectangle(b.x + in.left, b.y + in.top,
-                    b.width - in.left - in.right, b.height - in.top - in.bottom));
-            vista.setExtendedState(JFrame.MAXIMIZED_BOTH);
-            vista.actualizarBotonMaximizar(true);
-        }
-    }
+  public boolean estaMaximizada()
+  {
+    return (vista.getExtendedState() & JFrame.MAXIMIZED_BOTH) == JFrame.MAXIMIZED_BOTH;
+  }
 
-    public void cerrar() {
-        Sesion.cerrar();
-        System.exit(0);
+  public void alternarMaximizar()
+  {
+    if (estaMaximizada())
+    {
+      vista.setExtendedState(JFrame.NORMAL);
+      vista.actualizarBotonMaximizar(false);
     }
+    else
+    {
+      GraphicsConfiguration gc = vista.getGraphicsConfiguration();
+      Rectangle b = gc.getBounds();
+      Insets in = Toolkit.getDefaultToolkit().getScreenInsets(gc);
+      vista.setMaximizedBounds(new Rectangle(b.x + in.left, b.y + in.top,
+          b.width - in.left - in.right, b.height - in.top - in.bottom));
+      vista.setExtendedState(JFrame.MAXIMIZED_BOTH);
+      vista.actualizarBotonMaximizar(true);
+    }
+  }
+
+  public void cerrar()
+  {
+    Sesion.cerrar();
+    System.exit(0);
+  }
 }
